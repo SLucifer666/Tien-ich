@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timemark Editor v8.3 (Tự nhớ Logo)</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --panel2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --accent:#facc15; --border:#334155; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:12px; }
+    .app { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1.3fr 1fr; gap:12px; }
+    @media (max-width:900px){ .app{ grid-template-columns:1fr; } }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px; }
+    .canvas-wrap { background:var(--panel2); border-radius:10px; overflow:hidden; display:flex; justify-content:center; align-items:center; min-height:200px; max-height:70vh; touch-action:none; }
+    canvas { max-width:100%; max-height:70vh; width:auto; height:auto; display:block; border-radius:8px; }
+    .presets { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .preset-btn { padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid var(--border); background:var(--panel2); color:var(--text); cursor:pointer; }
+    .preset-btn.active { background:var(--accent); color:#111827; border-color:var(--accent); font-weight:700; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+    input[type="text"], input[type="date"], textarea, select { width:100%; padding:7px 9px; border-radius:8px; border:1px solid var(--border); background:var(--panel2); color:var(--text); font-family:inherit; }
+    textarea { min-height:66px; resize:vertical; }
+    .row { margin-bottom:8px; }
+    .toggles { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0; }
+    .tog { display:flex; gap:6px; align-items:center; background:var(--panel2); border:1px solid var(--border); padding:6px 8px; border-radius:8px; font-size:12px; cursor:pointer; }
+    .range { display:grid; grid-template-columns:80px 1fr 44px; gap:8px; align-items:center; font-size:12px; margin-bottom:6px; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    button { border:1px solid var(--border); background:var(--panel2); color:var(--text); padding:8px 12px; border-radius:8px; font-weight:600; cursor:pointer; font-size:13px; }
+    button.primary { background:var(--accent); color:#111827; border-color:var(--accent); }
+    button.active { outline:2px solid var(--accent); }
+    .note { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.45; }
+    .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#0b1220; border:1px solid var(--border); color:var(--accent); margin-left:6px; }
+    .logo-status { font-size:11px; color:#38bdf8; margin-top:4px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
+    .btn-sm { padding:4px 8px; font-size:11px; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="canvas-wrap"><canvas id="cv"></canvas></div>
+      <div class="note">
+        <b>v8.3</b> · Tỷ lệ ảnh: <span id="orientBadge" class="badge">Chưa tải</span>
+        <span id="statusText" style="margin-left:8px;color:#cbd5e1;">Sẵn sàng</span>
+      </div>
+    </div>
+    <div class="card">
+      <label>Preset nhanh (1 chạm)</label>
+      <div class="presets" id="presetBar"></div>
+      <div class="grid-2">
+        <input id="presetName" type="text" placeholder="Tên preset mới" />
+        <div class="actions" style="margin:0;">
+          <button id="btnSavePreset" type="button">Lưu</button>
+          <button id="btnDelPreset" type="button">Xóa</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div><label>Ảnh gốc</label><input id="fileInput" type="file" accept="image/*" /></div>
+        <div>
+          <label>Logo (tự nhớ sau khi nạp)</label>
+          <input id="logoInput" type="file" accept="image/*" />
+          <div class="logo-status">
+            <span id="logoStatus">Logo mặc định</span>
+            <button id="btnClearLogo" type="button" class="btn-sm" style="display:none;">Xóa logo lưu</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="toolDrag" type="button" class="active">Kéo chữ</button>
+        <button id="toolErase" type="button">Cọ xóa chữ cũ</button>
+        <button id="toolClearMask" type="button">Xóa nét cọ</button>
+      </div>
+      <div class="range" style="margin-top:8px;"><span>Cỡ cọ</span><input id="brushSize" type="range" min="10" max="90" value="32" /><span id="vBrush">32</span></div>
+
+      <div class="toggles">
+        <label class="tog"><input id="showLogo" type="checkbox" checked />Logo</label>
+        <label class="tog"><input id="showTitle" type="checkbox" checked />Tiêu đề</label>
+        <label class="tog"><input id="showTime" type="checkbox" checked />Thời gian</label>
+        <label class="tog"><input id="showPlace" type="checkbox" checked />Vị trí</label>
+        <label class="tog"><input id="showBar" type="checkbox" checked />Vạch vàng</label>
+        <label class="tog"><input id="showGuide" type="checkbox" checked />Viền khung</label>
+        <label class="tog" style="grid-column:span 3;"><input id="autoPortrait" type="checkbox" checked />Tự căn chỉnh &amp; bẻ dòng cho ảnh dọc</label>
+      </div>
+
+      <div class="row">
+        <label>Tiêu đề (nhấn Enter để xuống dòng)</label>
+        <textarea id="titleInput">Tặng thuốc mẫu Incipio 100DC
+Phạm Minh Cường
+0814532108</textarea>
+      </div>
+      <div class="grid-2">
+        <div><label>Ngày</label><input id="datePicker" type="date" value="2026-12-23" /></div>
+        <div><label>Hiển thị thời gian</label><input id="timeInput" type="text" value="Thứ Tư, Th12 23, 2026" /></div>
+      </div>
+      <div class="row"><label>Vị trí</label><input id="placeInput" type="text" value="Bê Tông, Mỹ Hiệp, Đồng Tháp" /></div>
+
+      <div class="grid-2">
+        <div>
+          <label for="titleWeight">Độ đậm Tiêu đề</label>
+          <select id="titleWeight">
+            <option value="700" selected>Đậm (700)</option>
+            <option value="800">Siêu đậm (800)</option>
+            <option value="600">Bán đậm (600)</option>
+          </select>
+        </div>
+        <div>
+          <label for="detailWeight">Độ đậm Thời gian / Vị trí</label>
+          <select id="detailWeight">
+            <option value="700">Đậm (700)</option>
+            <option value="600" selected>Bán đậm (600)</option>
+            <option value="500">Vừa (500)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="logoStyle">Kiểu thẻ Logo</label>
+          <select id="logoStyle">
+            <option value="full" selected>syngenta + Crop Protection</option>
+            <option value="compact">syngenta gọn</option>
+          </select>
+        </div>
+        <div>
+          <label for="shadowStrength">Độ nét bóng chữ</label>
+          <select id="shadowStrength">
+            <option value="high" selected>Đậm rõ (Timemark)</option>
+            <option value="medium">Vừa</option>
+            <option value="low">Nhẹ</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
+      <div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
+      <div class="range"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
+
+      <div class="actions">
+        <button class="primary" id="btnExport" type="button">Xuất JPG</button>
+        <button id="btnAutoDate" type="button">Tính lại Thứ</button>
+        <button id="btnExportJson" type="button">Xuất JSON</button>
+        <button id="btnImportJson" type="button">Nhập JSON</button>
+        <input id="jsonInput" type="file" accept="application/json" style="display:none;" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "timemark_presets_v8_3";
+    const LOGO_STORAGE_KEY = "timemark_saved_logo_v8_3";
+    const WEEKDAYS = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+    const DEFAULT_PRESETS = [
+      {
+        name: "Mẫu thuốc dọc",
+        title: "Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108",
+        place: "Bê Tông, Mỹ Hiệp, Đồng Tháp",
+        titleWeight: "700", detailWeight: "600", logoStyle: "full", shadowStrength: "high",
+        showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true,
+        x: 3, y: 72, scale: 100
+      },
+      {
+        name: "Tọa đàm Zoom CAT",
+        title: "Tọa đàm Zoom meeting_CAT",
+        place: "48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp",
+        titleWeight: "700", detailWeight: "700", logoStyle: "full", shadowStrength: "high",
+        showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true,
+        x: 3, y: 66, scale: 100
+      },
+      {
+        name: "TVBH Tăng Cường",
+        title: "TVBH Tăng Cường",
+        place: "Bình Hàng Trung, Đồng Tháp",
+        titleWeight: "700", detailWeight: "600", logoStyle: "compact", shadowStrength: "high",
+        showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true,
+        x: 3, y: 74, scale: 100
+      }
+    ];
+
+    const cv = document.getElementById("cv");
+    const ctx = cv.getContext("2d");
+    const maskCv = document.createElement("canvas");
+    const maskCtx = maskCv.getContext("2d");
+    const cleanCv = document.createElement("canvas");
+    const cleanCtx = cleanCv.getContext("2d");
+    const $ = id => document.getElementById(id);
+
+    const state = {
+      img: null, logo: null, tool: "drag",
+      pos: { x: 0.03, y: 0.72 }, scale: 1,
+      bounds: { x: 0, y: 0, w: 200, h: 120 },
+      drag: null, manualPos: false, manualTime: false, activePreset: ""
+    };
+
+    function setStatus(msg){ $("statusText").textContent = msg || ""; }
+    function isPortrait(){ return state.img && state.img.naturalHeight > state.img.naturalWidth; }
+
+    function updateOrientationBadge(){
+      if(!state.img){ $("orientBadge").textContent = "Chưa tải"; return; }
+      const p = isPortrait();
+      $("orientBadge").textContent = p
+        ? ("Ảnh dọc (" + state.img.naturalWidth + "x" + state.img.naturalHeight + ")")
+        : ("Ảnh ngang (" + state.img.naturalWidth + "x" + state.img.naturalHeight + ")");
+    }
+
+    function updateLogoUI(isSaved){
+      if(isSaved){
+        $("logoStatus").textContent = "Đang dùng logo đã lưu";
+        $("logoStatus").style.color = "#4ade80";
+        $("btnClearLogo").style.display = "inline-block";
+      } else {
+        $("logoStatus").textContent = "Logo mặc định";
+        $("logoStatus").style.color = "#94a3b8";
+        $("btnClearLogo").style.display = "none";
+      }
+    }
+
+    function saveLogoToStorage(imgEl){
+      try {
+        const maxSide = 400;
+        let w = imgEl.naturalWidth || imgEl.width;
+        let h = imgEl.naturalHeight || imgEl.height;
+        if(w > maxSide || h > maxSide){
+          const ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const tmp = document.createElement("canvas");
+        tmp.width = w;
+        tmp.height = h;
+        const tctx = tmp.getContext("2d");
+        tctx.drawImage(imgEl, 0, 0, w, h);
+        const dataUrl = tmp.toDataURL("image/png");
+        localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
+        updateLogoUI(true);
+      } catch(e) {
+        setStatus("Logo hơi lớn, không lưu tự động được");
+      }
+    }
+
+    function loadSavedLogo(){
+      try {
+        const saved = localStorage.getItem(LOGO_STORAGE_KEY);
+        if(!saved){ updateLogoUI(false); return; }
+        const im = new Image();
+        im.onload = () => {
+          state.logo = im;
+          updateLogoUI(true);
+          render(false);
+        };
+        im.onerror = () => updateLogoUI(false);
+        im.src = saved;
+      } catch(e) {
+        updateLogoUI(false);
+      }
+    }
+
+    function loadPresets(){
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_PRESETS.slice();
+      } catch(e) { return DEFAULT_PRESETS.slice(); }
+    }
+    let presets = loadPresets();
+
+    function savePresetsToStorage(){
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(presets)); } catch(e) {}
+    }
+
+    function applyPreset(p){
+      state.activePreset = p.name;
+      state.manualPos = false;
+      $("presetName").value = p.name;
+      $("titleInput").value = p.title || "";
+      $("placeInput").value = p.place || "";
+      $("titleWeight").value = p.titleWeight || "700";
+      $("detailWeight").value = p.detailWeight || "600";
+      $("logoStyle").value = p.logoStyle || "full";
+      $("shadowStrength").value = p.shadowStrength || "high";
+      $("showLogo").checked = !!p.showLogo;
+      $("showTitle").checked = !!p.showTitle;
+      $("showTime").checked = !!p.showTime;
+      $("showPlace").checked = !!p.showPlace;
+      $("showBar").checked = !!p.showBar;
+      $("rx").value = p.x != null ? p.x : 3;
+      $("ry").value = p.y != null ? p.y : 72;
+      $("rs").value = p.scale != null ? p.scale : 100;
+      state.pos = { x: (+$("rx").value)/100, y: (+$("ry").value)/100 };
+      state.scale = (+$("rs").value)/100;
+      syncRangeLabels();
+      renderPresetBar();
+      render(false);
+    }
+
+    function renderPresetBar(){
+      const bar = $("presetBar");
+      bar.innerHTML = "";
+      presets.forEach(p => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-btn" + (p.name === state.activePreset ? " active" : "");
+        btn.textContent = p.name;
+        btn.onclick = () => applyPreset(p);
+        bar.appendChild(btn);
+      });
+    }
+
+    function syncRangeLabels(){
+      $("vx").textContent = $("rx").value + "%";
+      $("vy").textContent = $("ry").value + "%";
+      $("vs").textContent = $("rs").value + "%";
+    }
+
+    function fmtDate(iso){
+      if(!iso) return "";
+      const parts = iso.split("-").map(Number);
+      const dt = new Date(parts[0], parts[1]-1, parts[2]);
+      return isNaN(dt.getTime()) ? "" : (WEEKDAYS[dt.getDay()] + ", Th" + parts[1] + " " + parts[2] + ", " + parts[0]);
+    }
+
+    function wrapLines(text, maxWidth, fontSpec){
+      const raw = String(text || "").split("\n");
+      const lines = [];
+      ctx.save();
+      ctx.font = fontSpec;
+      for(let k=0; k<raw.length; k++){
+        const t = raw[k].trim();
+        if(!t) continue;
+        const words = t.split(/\s+/);
+        let cur = "";
+        for(let i=0; i<words.length; i++){
+          const w = words[i];
+          const test = cur ? (cur + " " + w) : w;
+          if(ctx.measureText(test).width <= maxWidth || !cur) cur = test;
+          else { lines.push(cur); cur = w; }
+        }
+        if(cur) lines.push(cur);
+      }
+      ctx.restore();
+      return lines;
+    }
+
+    function rebuildCleanBase(){
+      if(!state.img) return;
+      cleanCv.width = cv.width;
+      cleanCv.height = cv.height;
+      cleanCtx.clearRect(0,0,cv.width,cv.height);
+      cleanCtx.drawImage(state.img,0,0);
+
+      const blurCv = document.createElement("canvas");
+      blurCv.width = cv.width;
+      blurCv.height = cv.height;
+      const bctx = blurCv.getContext("2d");
+      bctx.filter = "blur(" + Math.max(12, Math.round(cv.width*0.014)) + "px)";
+      bctx.drawImage(state.img,0,0);
+
+      const patch = document.createElement("canvas");
+      patch.width = cv.width;
+      patch.height = cv.height;
+      const pctx = patch.getContext("2d");
+      pctx.drawImage(blurCv,0,0);
+      pctx.globalCompositeOperation = "destination-in";
+      pctx.filter = "blur(" + Math.max(6, Math.round(cv.width*0.006)) + "px)";
+      pctx.drawImage(maskCv,0,0);
+      cleanCtx.drawImage(patch,0,0);
+    }
+
+    function roundRect(c,x,y,w,h,r){
+      c.beginPath();
+      c.moveTo(x+r,y);
+      c.arcTo(x+w,y,x+w,y+h,r);
+      c.arcTo(x+w,y+h,x,y+h,r);
+      c.arcTo(x,y+h,x,y,r);
+      c.arcTo(x,y,x+w,y,r);
+      c.closePath();
+    }
+
+    function render(forExport){
+      if(!state.img) return;
+      rebuildCleanBase();
+      ctx.clearRect(0,0,cv.width,cv.height);
+      ctx.drawImage(cleanCv,0,0);
+
+      if(!forExport && state.tool === "erase"){
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#ef4444"; ctx.drawImage(maskCv,0,0); ctx.restore();
+      }
+
+      const portrait = isPortrait() && $("autoPortrait").checked;
+      const refDim = portrait ? Math.min(cv.width, cv.height) * 1.48 : Math.max(cv.width, cv.height);
+      const base = refDim * 0.001 * state.scale;
+
+      const x = state.pos.x * cv.width;
+      const maxBlockW = Math.max(120, cv.width - x - cv.width * 0.03);
+      let y = state.pos.y * cv.height;
+
+      const isCompactLogo = $("logoStyle").value === "compact";
+      const logoW = (isCompactLogo ? 108 : 116)*base;
+      const logoH = (isCompactLogo ? 48 : 66)*base;
+      const titleSize = 27*base, detailSize = 22*base;
+      const barW = Math.max(3, 3.4*base), barGap = 11*base;
+      const font = '"Roboto",system-ui,-apple-system,sans-serif';
+
+      const titleW = $("titleWeight").value;
+      const detailW = $("detailWeight").value;
+
+      const titleLines = $("showTitle").checked ? wrapLines($("titleInput").value, maxBlockW, titleW + " " + titleSize + "px " + font) : [];
+      const detailMaxW = Math.max(60, maxBlockW - ($("showBar").checked ? barW + barGap : 0));
+      const timeLines = $("showTime").checked ? wrapLines($("timeInput").value, detailMaxW, detailW + " " + detailSize + "px " + font) : [];
+      const placeLines = $("showPlace").checked ? wrapLines($("placeInput").value, detailMaxW, detailW + " " + detailSize + "px " + font) : [];
+      const detailLines = timeLines.concat(placeLines);
+
+      const lineHTitle = titleSize * 1.32;
+      const lineHDetail = detailSize * 1.38;
+      const totalEstH =
+        ($("showLogo").checked ? logoH + 14*base : 0) +
+        (titleLines.length ? titleLines.length * lineHTitle + 10*base : 0) +
+        detailLines.length * lineHDetail;
+
+      if(portrait && !state.manualPos && y + totalEstH > cv.height * 0.96){
+        y = Math.max(cv.height * 0.04, cv.height * 0.96 - totalEstH);
+      }
+
+      const startY = y;
+      let maxW = logoW;
+      if($("showLogo").checked){
+        ctx.save();
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = "rgba(0,0,0,0.22)";
+        ctx.shadowBlur = 8*base;
+        ctx.shadowOffsetY = 2*base;
+        roundRect(ctx, x, y, logoW, logoH, 10*base);
+        ctx.fill();
+        ctx.restore();
+
+        if(state.logo){
+          ctx.save();
+          roundRect(ctx, x, y, logoW, logoH, 10*base);
+          ctx.clip();
+          const pad = 7*base;
+          const r = Math.min((logoW - pad*2)/state.logo.naturalWidth, (logoH - pad*2)/state.logo.naturalHeight);
+          const dw = state.logo.naturalWidth*r;
+          const dh = state.logo.naturalHeight*r;
+          ctx.drawImage(state.logo, x + (logoW - dw)/2, y + (logoH - dh)/2, dw, dh);
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#003087";
+          if(isCompactLogo){
+            ctx.font = "700 " + (19*base) + "px " + font;
+            ctx.fillText("syngenta", x + logoW/2, y + logoH*0.52);
+          } else {
+            ctx.font = "700 " + (19*base) + "px " + font;
+            ctx.fillText("syngenta", x + logoW/2, y + logoH*0.40);
+            ctx.fillStyle = "#4b5563";
+            ctx.font = "500 " + (10*base) + "px " + font;
+            ctx.fillText("Crop Protection", x + logoW/2, y + logoH*0.70);
+          }
+          ctx.restore();
+        }
+        y += logoH + 14*base;
+      }
+
+      const sh = $("shadowStrength").value;
+      const shA = sh === "high" ? 0.85 : (sh === "medium" ? 0.55 : 0.30);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.shadowColor = "rgba(0,0,0," + shA + ")";
+      ctx.shadowBlur = sh === "high" ? Math.max(3, 4.2*base) : Math.max(2, 2.4*base);
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 1;
+
+      if(titleLines.length){
+        ctx.fillStyle = "#fff";
+        ctx.font = titleW + " " + titleSize + "px " + font;
+        titleLines.forEach((line, i) => {
+          maxW = Math.max(maxW, ctx.measureText(line).width);
+          ctx.fillText(line, x, y + i*lineHTitle);
+        });
+        y += titleLines.length*lineHTitle + 10*base;
+      }
+
+      if(detailLines.length){
+        const barOffset = $("showBar").checked ? barW + barGap : 0;
+        if($("showBar").checked){
+          ctx.save(); ctx.shadowColor = "transparent"; ctx.fillStyle = "#facc15";
+          ctx.fillRect(x, y + detailSize*0.12, barW, detailLines.length*lineHDetail - detailSize*0.26);
+          ctx.restore();
+        }
+        ctx.fillStyle = "#fff";
+        ctx.font = detailW + " " + detailSize + "px " + font;
+        detailLines.forEach((line, i) => {
+          maxW = Math.max(maxW, barOffset + ctx.measureText(line).width);
+          ctx.fillText(line, x + barOffset, y + i*lineHDetail);
+        });
+        y += detailLines.length*lineHDetail;
+      }
+
+      ctx.shadowColor = "transparent";
+      state.bounds = { x, y: startY, w: Math.min(maxW, maxBlockW), h: Math.max(40*base, y-startY) };
+      if(!forExport && $("showGuide").checked && state.tool === "drag"){
+        const b = state.bounds;
+        ctx.save(); ctx.strokeStyle = "#facc15"; ctx.lineWidth = Math.max(2, cv.width*0.002); ctx.setLineDash([8,6]);
+        ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.restore();
+      }
+    }
+
+    function pt(e){
+      const r = cv.getBoundingClientRect();
+      return { x: (e.clientX - r.left)*(cv.width/r.width), y: (e.clientY - r.top)*(cv.height/r.height) };
+    }
+
+    cv.addEventListener("pointerdown", e => {
+      if(!state.img) return;
+      cv.setPointerCapture(e.pointerId);
+      const p = pt(e);
+      if(state.tool === "erase"){
+        state.drag = "erase";
+        const rad = (+$("brushSize").value)*(cv.width/1200);
+        maskCtx.fillStyle = "#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill();
+        render(false);
+      } else {
+        const b = state.bounds;
+        if(p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h){
+          state.drag = "move"; state.manualPos = true; state.start = p; state.pos0 = { x: state.pos.x, y: state.pos.y };
+        }
+      }
+    });
+
+    cv.addEventListener("pointermove", e => {
+      if(!state.drag || !state.img) return;
+      const p = pt(e);
+      if(state.drag === "erase"){
+        const rad = (+$("brushSize").value)*(cv.width/1200);
+        maskCtx.fillStyle = "#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill();
+        render(false);
+      } else if(state.drag === "move"){
+        state.pos.x = Math.max(0, Math.min(0.85, state.pos0.x + (p.x - state.start.x)/cv.width));
+        state.pos.y = Math.max(0, Math.min(0.85, state.pos0.y + (p.y - state.start.y)/cv.height));
+        $("rx").value = Math.round(state.pos.x*100);
+        $("ry").value = Math.round(state.pos.y*100);
+        syncRangeLabels();
+        render(false);
+      }
+    });
+    cv.addEventListener("pointerup", () => { state.drag = null; });
+
+    function loadImg(file, kind){
+      setStatus("Đang tải ảnh...");
+      const url = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => {
+        if(kind === "main"){
+          state.img = im;
+          state.manualPos = false;
+          cv.width = maskCv.width = im.naturalWidth;
+          cv.height = maskCv.height = im.naturalHeight;
+          maskCtx.clearRect(0,0,cv.width,cv.height);
+          updateOrientationBadge();
+          if(isPortrait()){ state.pos.y = 0.72; $("ry").value = 72; syncRangeLabels(); }
+          setStatus("Đã tải xong");
+        } else {
+          state.logo = im;
+          saveLogoToStorage(im);
+          setStatus("Đã lưu logo tự động");
+        }
+        render(false);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      };
+      im.onerror = () => setStatus("Không đọc được ảnh này.");
+      im.src = url;
+    }
+
+    $("btnClearLogo").onclick = () => {
+      try { localStorage.removeItem(LOGO_STORAGE_KEY); } catch(e) {}
+      state.logo = null;
+      $("logoInput").value = "";
+      updateLogoUI(false);
+      setStatus("Đã xóa logo đã lưu");
+      render(false);
+    };
+
+    $("fileInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main"); };
+    $("logoInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "logo"); };
+    $("toolDrag").onclick = () => { state.tool = "drag"; $("toolDrag").classList.add("active"); $("toolErase").classList.remove("active"); render(false); };
+    $("toolErase").onclick = () => { state.tool = "erase"; $("toolErase").classList.add("active"); $("toolDrag").classList.remove("active"); render(false); };
+    $("toolClearMask").onclick = () => { maskCtx.clearRect(0,0,maskCv.width,maskCv.height); render(false); };
+    $("btnSavePreset").onclick = () => {
+      const name = ($("presetName").value || "").trim();
+      if(!name) return;
+      const item = {
+        name, title: $("titleInput").value, place: $("placeInput").value,
+        titleWeight: $("titleWeight").value, detailWeight: $("detailWeight").value,
+        logoStyle: $("logoStyle").value, shadowStrength: $("shadowStrength").value,
+        showLogo: $("showLogo").checked, showTitle: $("showTitle").checked,
+        showTime: $("showTime").checked, showPlace: $("showPlace").checked,
+        showBar: $("showBar").checked, x: +$("rx").value, y: +$("ry").value, scale: +$("rs").value
+      };
+      const idx = presets.findIndex(x => x.name === name);
+      if(idx >= 0) presets[idx] = item; else presets.push(item);
+      state.activePreset = name;
+      savePresetsToStorage();
+      renderPresetBar();
+    };
+    $("btnDelPreset").onclick = () => {
+      if(!state.activePreset || presets.length <= 1) return;
+      presets = presets.filter(x => x.name !== state.activePreset);
+      state.activePreset = presets[0].name;
+      savePresetsToStorage();
+      applyPreset(presets[0]);
+    };
+    $("btnExportJson").onclick = () => {
+      const blob = new Blob([JSON.stringify(presets, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.download = "timemark_presets_v8_3.json"; a.href = URL.createObjectURL(blob); a.click();
+    };
+    $("btnImportJson").onclick = () => $("jsonInput").click();
+    $("jsonInput").onchange = e => {
+      const f = e.target.files && e.target.files[0]; if(!f) return;
+      const fr = new FileReader();
+      fr.onload = () => {
+        try {
+          const d = JSON.parse(fr.result);
+          if(Array.isArray(d) && d.length){ presets = d; savePresetsToStorage(); applyPreset(presets[0]); }
+        } catch(err) {}
+      };
+      fr.readAsText(f);
+    };
+    $("brushSize").oninput = () => { $("vBrush").textContent = $("brushSize").value; };
+    $("datePicker").oninput = () => { if(!state.manualTime) $("timeInput").value = fmtDate($("datePicker").value); render(false); };
+    $("timeInput").oninput = () => { state.manualTime = true; render(false); };
+    $("btnAutoDate").onclick = () => { state.manualTime = false; $("timeInput").value = fmtDate($("datePicker").value); render(false); };
+
+    ["showLogo","showTitle","showTime","showPlace","showBar","showGuide","autoPortrait","titleInput","placeInput","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id => {
+      $(id).addEventListener("input", () => render(false));
+    });
+    ["rx","ry","rs"].forEach(id => {
+      $(id).addEventListener("input", () => {
+        state.manualPos = true;
+        state.pos.x = +$("rx").value/100;
+        state.pos.y = +$("ry").value/100;
+        state.scale = +$("rs").value/100;
+        syncRangeLabels();
+        render(false);
+      });
+    });
+    $("btnExport").onclick = () => {
+      if(!state.img) return;
+      render(true);
+      const a = document.createElement("a"); a.download = "timemark_v8_3.jpg"; a.href = cv.toDataURL("image/jpeg", 0.94); a.click();
+      render(false);
+    };
+
+    syncRangeLabels();
+    renderPresetBar();
+    loadSavedLogo();
+    const c = document.createElement("canvas");
+    c.width = 900; c.height = 1200;
+    const g = c.getContext("2d");
+    g.fillStyle = "#334155"; g.fillRect(0,0,900,1200);
+    const im = new Image();
+    im.onload = () => {
+      state.img = im;
+      cv.width = maskCv.width = 900;
+      cv.height = maskCv.height = 1200;
+      updateOrientationBadge();
+      applyPreset(presets[0]);
+    };
+    im.src = c.toDataURL("image/jpeg", 0.85);
+  </script>
+</body>
+</html>
