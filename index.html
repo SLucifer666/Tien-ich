@@ -69,7 +69,7 @@ button.active { outline:2px solid var(--accent); }
 <div class="grid-2">
 <div><label>Ảnh gốc</label><input id="fileInput" type="file" accept="image/*" /></div>
 <div>
-<label>Logo (tự nhớ sau khi nạp)</label>
+<label>Logo PNG (tự nhớ sau khi nạp)</label>
 <input id="logoInput" type="file" accept="image/*" />
 <div class="logo-status">
 <span id="logoStatus">Logo mặc định</span>
@@ -124,20 +124,20 @@ button.active { outline:2px solid var(--accent); }
 <div>
 <label for="detailWeight">Độ đậm Thời gian / Vị trí</label>
 <select id="detailWeight">
+<option value="400" selected>Mảnh (400)</option>
+<option value="500">Mảnh vừa (500)</option>
 <option value="600">Bán đậm (600)</option>
-<option value="500" selected>Mảnh vừa (500)</option>
-<option value="400">Mảnh (400)</option>
 </select>
 </div>
 </div>
 
 <div class="grid-2">
 <div>
-<label for="logoStyle">Kiểu thẻ Logo</label>
+<label for="logoStyle">Kiểu hiển thị Logo</label>
 <select id="logoStyle">
-<option value="borderless" selected>syngenta không nền (viền trắng)</option>
-<option value="full">syngenta + Crop Protection</option>
-<option value="compact">syngenta gọn</option>
+<option value="borderless" selected>Viền trắng ôm theo nét logo (không nền)</option>
+<option value="full">Thẻ trắng + Crop Protection</option>
+<option value="compact">Thẻ trắng gọn</option>
 </select>
 </div>
 <div>
@@ -150,6 +150,7 @@ button.active { outline:2px solid var(--accent); }
 </div>
 </div>
 
+<div class="range"><span>Viền logo</span><input id="logoOutline" type="range" min="0" max="14" value="7" /><span id="vOutline">7</span></div>
 <div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
 <div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
 <div class="range"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
@@ -173,7 +174,7 @@ const DEFAULT_PRESETS = [
     name: "Tư vấn kỹ thuật",
     title: "Chiến dịch tư vấn kỹ thuật",
     place: "2a ĐT844, Tràm Chim, Đồng Tháp",
-    titleWeight: "700", detailWeight: "500", logoStyle: "borderless", shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 7, shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 72, scale: 100
@@ -182,7 +183,7 @@ const DEFAULT_PRESETS = [
     name: "Mẫu thuốc dọc",
     title: "Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108",
     place: "Bê Tông, Mỹ Hiệp, Đồng Tháp",
-    titleWeight: "700", detailWeight: "500", logoStyle: "borderless", shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 7, shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 72, scale: 100
@@ -191,7 +192,7 @@ const DEFAULT_PRESETS = [
     name: "Tọa đàm Zoom CAT",
     title: "Tọa đàm Zoom meeting_CAT",
     place: "48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp",
-    titleWeight: "700", detailWeight: "500", logoStyle: "borderless", shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 7, shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 66, scale: 100
@@ -226,7 +227,7 @@ function updateOrientationBadge(){
 
 function updateLogoUI(isSaved){
   if(isSaved){
-    $("logoStatus").textContent = "Đã lưu logo tự động";
+    $("logoStatus").textContent = "Đã lưu logo PNG tự động";
     $("logoStatus").style.color = "#4ade80";
     $("btnClearLogo").style.display = "inline-block";
   } else {
@@ -238,7 +239,7 @@ function updateLogoUI(isSaved){
 
 function saveLogoToStorage(imgEl){
   try {
-    const maxSide = 400;
+    const maxSide = 600;
     let w = imgEl.naturalWidth || imgEl.width;
     let h = imgEl.naturalHeight || imgEl.height;
     if(w > maxSide || h > maxSide){
@@ -288,8 +289,9 @@ function applyPreset(p){
   $("titleInput").value = p.title || "";
   if(p.place != null) $("placeInput").value = p.place;
   $("titleWeight").value = p.titleWeight || "700";
-  $("detailWeight").value = p.detailWeight || "500";
+  $("detailWeight").value = p.detailWeight || "400";
   $("logoStyle").value = p.logoStyle || "borderless";
+  $("logoOutline").value = p.logoOutline != null ? p.logoOutline : 7;
   $("shadowStrength").value = p.shadowStrength || "medium";
   $("showLogo").checked = p.showLogo !== false;
   $("showTitle").checked = p.showTitle !== false;
@@ -323,6 +325,7 @@ function syncRangeLabels(){
   $("vx").textContent = $("rx").value + "%";
   $("vy").textContent = $("ry").value + "%";
   $("vs").textContent = $("rs").value + "%";
+  $("vOutline").textContent = $("logoOutline").value;
 }
 
 function fmtDate(iso){
@@ -389,6 +392,49 @@ function roundRect(c,x,y,w,h,r){
   c.closePath();
 }
 
+// Tạo viền trắng ôm sát theo đường nét alpha của logo PNG (không đóng khung)
+function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
+  if(outlinePx > 0){
+    const pad = Math.ceil(outlinePx * 2.2);
+    const tmp = document.createElement("canvas");
+    tmp.width = Math.max(1, Math.ceil(dw + pad * 2));
+    tmp.height = Math.max(1, Math.ceil(dh + pad * 2));
+    const tctx = tmp.getContext("2d");
+
+    // Vẽ logo vào canvas tạm rồi tô trắng toàn bộ vùng alpha
+    const sCv = document.createElement("canvas");
+    sCv.width = Math.max(1, Math.ceil(dw));
+    sCv.height = Math.max(1, Math.ceil(dh));
+    const sctx = sCv.getContext("2d");
+    sctx.drawImage(imgEl, 0, 0, sCv.width, sCv.height);
+    sctx.globalCompositeOperation = "source-in";
+    sctx.fillStyle = "#ffffff";
+    sctx.fillRect(0, 0, sCv.width, sCv.height);
+
+    // Dàn đều 16 hướng quanh biên để tạo viền trắng mượt, ôm sát chữ & lá
+    const steps = 16;
+    for(let i = 0; i < steps; i++){
+      const ang = (Math.PI * 2 * i) / steps;
+      const ox = pad + Math.cos(ang) * outlinePx;
+      const oy = pad + Math.sin(ang) * outlinePx;
+      tctx.drawImage(sCv, ox, oy);
+    }
+    // Lấp đầy lõi bên trong viền để không bị rỗ
+    tctx.drawImage(sCv, pad, pad);
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.22)";
+    ctx.shadowBlur = 4 * base;
+    ctx.shadowOffsetY = 1.5 * base;
+    ctx.drawImage(tmp, x - pad, y - pad);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.drawImage(imgEl, x, y, dw, dh);
+  ctx.restore();
+}
+
 function computeAutoMargins(w, h){
   const portrait = h >= w;
   return {
@@ -420,8 +466,8 @@ function render(forExport){
   const logoStyle = $("logoStyle").value || "borderless";
   const isCompactLogo = logoStyle === "compact";
   const isBorderlessLogo = logoStyle === "borderless";
-  const logoW = (isCompactLogo ? 114 : (isBorderlessLogo ? 168 : 124)) * base;
-  const logoH = (isCompactLogo ? 52 : (isBorderlessLogo ? 58 : 70)) * base;
+  const logoW = (isCompactLogo ? 124 : (isBorderlessLogo ? 196 : 136)) * base;
+  const logoH = (isCompactLogo ? 54 : (isBorderlessLogo ? 68 : 72)) * base;
   const titleSize = 30 * base;
   const detailSize = 27.5 * base;
   const barW = Math.max(3.5, 4.2 * base);
@@ -472,31 +518,25 @@ function render(forExport){
 
   const startY = y;
   let maxW = logoW;
+  const outlinePx = (+$("logoOutline").value || 0) * base * 1.15;
 
   if($("showLogo").checked){
     if(isBorderlessLogo){
       if(state.logo){
-        ctx.save();
-        ctx.shadowColor = "rgba(0,0,0,0.42)";
-        ctx.shadowBlur = 5 * base;
-        ctx.shadowOffsetY = 2 * base;
         const r = Math.min(logoW / state.logo.naturalWidth, logoH / state.logo.naturalHeight);
         const dw = state.logo.naturalWidth * r;
         const dh = state.logo.naturalHeight * r;
-        ctx.drawImage(state.logo, x, y + (logoH - dh) / 2, dw, dh);
-        ctx.restore();
+        maxW = Math.max(maxW, dw);
+        drawLogoWithOutline(state.logo, x, y + (logoH - dh) / 2, dw, dh, outlinePx, base);
       } else {
         ctx.save();
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.font = "800 " + (34 * base) + "px " + font;
         ctx.lineJoin = "round";
-        ctx.lineWidth = Math.max(4, 6.5 * base);
+        ctx.lineWidth = Math.max(4, outlinePx * 1.6);
         ctx.strokeStyle = "#ffffff";
         ctx.strokeText("syngenta", x + 2 * base, y + logoH * 0.54);
-        ctx.shadowColor = "rgba(0,0,0,0.32)";
-        ctx.shadowBlur = 4 * base;
-        ctx.shadowOffsetY = 2 * base;
         ctx.fillStyle = "#003087";
         ctx.fillText("syngenta", x + 2 * base, y + logoH * 0.54);
         ctx.restore();
@@ -526,16 +566,8 @@ function render(forExport){
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "#003087";
-        if(isCompactLogo){
-          ctx.font = "700 " + (20 * base) + "px " + font;
-          ctx.fillText("syngenta", x + logoW / 2, y + logoH * 0.52);
-        } else {
-          ctx.font = "700 " + (20 * base) + "px " + font;
-          ctx.fillText("syngenta", x + logoW / 2, y + logoH * 0.40);
-          ctx.fillStyle = "#4b5563";
-          ctx.font = "500 " + (10.5 * base) + "px " + font;
-          ctx.fillText("Crop Protection", x + logoW / 2, y + logoH * 0.70);
-        }
+        ctx.font = "700 " + (20 * base) + "px " + font;
+        ctx.fillText("syngenta", x + logoW / 2, y + logoH * 0.52);
         ctx.restore();
       }
     }
@@ -597,7 +629,7 @@ function render(forExport){
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = Math.max(1, 1.2 * base);
       if(r2){
-        ctx.font = "500 " + rSize2 + "px " + font;
+        ctx.font = "400 " + rSize2 + "px " + font;
         ctx.fillText(r2, rx, bottomEdgeY);
       }
       if(r1){
@@ -677,7 +709,7 @@ function loadImg(file, kind){
     } else {
       state.logo = im;
       saveLogoToStorage(im);
-      setStatus("Đã lưu logo tự động");
+      setStatus("Đã lưu logo PNG tự động");
     }
     render(false);
     setTimeout(() => URL.revokeObjectURL(url), 1500);
@@ -710,7 +742,7 @@ $("btnSavePreset").onclick = () => {
   const item = {
     name, title: $("titleInput").value, place: $("placeInput").value,
     titleWeight: $("titleWeight").value, detailWeight: $("detailWeight").value,
-    logoStyle: $("logoStyle").value, shadowStrength: $("shadowStrength").value,
+    logoStyle: $("logoStyle").value, logoOutline: +$("logoOutline").value, shadowStrength: $("shadowStrength").value,
     showLogo: $("showLogo").checked, showTitle: $("showTitle").checked,
     showTime: $("showTime").checked, showPlace: $("showPlace").checked, showBar: $("showBar").checked,
     showRightMark: $("showRightMark").checked, rightLine1: $("rightLine1").value, rightLine2: $("rightLine2").value,
@@ -756,6 +788,8 @@ $("btnAutoDate").onclick = () => { state.manualTime = false; $("timeInput").valu
 ["showLogo","showTitle","showTime","showPlace","showBar","showGuide","showRightMark","autoMargin","titleInput","placeInput","rightLine1","rightLine2","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id => {
   $(id).addEventListener("input", () => render(false));
 });
+
+$("logoOutline").addEventListener("input", () => { syncRangeLabels(); render(false); });
 
 ["rx","ry","rs"].forEach(id => {
   $(id).addEventListener("input", () => {
