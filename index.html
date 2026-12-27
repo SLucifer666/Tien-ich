@@ -44,6 +44,7 @@ button.active { outline:2px solid var(--accent); }
 .logo-status { font-size:11px; color:#38bdf8; margin-top:4px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
 .btn-sm { padding:4px 8px; font-size:11px; border-radius:6px; }
 .source-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.hint-mini { font-size:11px; color:var(--muted); margin-top:4px; }
 .app, .app * { max-width: 100%; box-sizing: border-box; }
 </style>
 </head>
@@ -77,6 +78,7 @@ button.active { outline:2px solid var(--accent); }
 <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
 <input id="galleryInput" type="file" accept="image/*" style="display:none;" />
 <div class="logo-status"><span id="photoName">Chưa chọn ảnh gốc</span></div>
+<div class="hint-mini">Trình duyệt Android có thể hiện danh sách file khi mở Bộ sưu tập; nếu cần xem ảnh lớn hãy đổi chế độ lưới/xem trong hộp chọn.</div>
 </div>
 <div>
 <label>Logo PNG (tự nhớ sau khi nạp)</label>
@@ -402,22 +404,15 @@ function roundRect(c,x,y,w,h,r){
   c.closePath();
 }
 
+// Viền trắng đặc, bo tròn gọn sát biên logo (giảm nhòe loang như 1000036631)
 function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
   if(outlinePx > 0.2){
-    const pad = Math.ceil(outlinePx * 3 + 6 * base);
+    const pad = Math.ceil(outlinePx * 2.5 + 4 * base);
     const w = Math.max(1, Math.ceil(dw));
     const h = Math.max(1, Math.ceil(dh));
 
-    const alphaCv = document.createElement("canvas");
-    alphaCv.width = w + pad * 2;
-    alphaCv.height = h + pad * 2;
-    const actx = alphaCv.getContext("2d");
-    actx.imageSmoothingEnabled = true;
-    actx.imageSmoothingQuality = "high";
-
     const sCv = document.createElement("canvas");
-    sCv.width = w;
-    sCv.height = h;
+    sCv.width = w; sCv.height = h;
     const sctx = sCv.getContext("2d");
     sctx.imageSmoothingEnabled = true;
     sctx.imageSmoothingQuality = "high";
@@ -426,28 +421,34 @@ function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
     sctx.fillStyle = "#ffffff";
     sctx.fillRect(0, 0, w, h);
 
-    if(typeof actx.filter === "string"){
-      actx.save();
-      actx.filter = "blur(" + Math.max(1.6, outlinePx * 0.85) + "px)";
-      for(let i = 0; i < 4; i++){
-        actx.drawImage(sCv, pad, pad);
-      }
-      actx.restore();
-    } else {
-      const steps = 24;
-      for(let i = 0; i < steps; i++){
-        const ang = (Math.PI * 2 * i) / steps;
-        actx.drawImage(sCv, pad + Math.cos(ang) * outlinePx, pad + Math.sin(ang) * outlinePx);
-      }
+    const outCv = document.createElement("canvas");
+    outCv.width = w + pad * 2;
+    outCv.height = h + pad * 2;
+    const octx = outCv.getContext("2d");
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = "high";
+
+    // Vẽ 24 hướng quanh biên với bán kính gọn để tạo viền đặc, không loang
+    const steps = 24;
+    for(let i = 0; i < steps; i++){
+      const ang = (Math.PI * 2 * i) / steps;
+      octx.drawImage(sCv, pad + Math.cos(ang) * outlinePx, pad + Math.sin(ang) * outlinePx);
     }
+    // Lớp giữa dày hơn để viền liền khối
+    const innerSteps = 12;
+    for(let i = 0; i < innerSteps; i++){
+      const ang = (Math.PI * 2 * i) / innerSteps;
+      octx.drawImage(sCv, pad + Math.cos(ang) * (outlinePx * 0.55), pad + Math.sin(ang) * (outlinePx * 0.55));
+    }
+    octx.drawImage(sCv, pad, pad);
 
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.shadowColor = "rgba(0,0,0,0.16)";
-    ctx.shadowBlur = 3.5 * base;
+    ctx.shadowColor = "rgba(0,0,0,0.22)";
+    ctx.shadowBlur = 3 * base;
     ctx.shadowOffsetY = 1.2 * base;
-    ctx.drawImage(alphaCv, x - pad, y - pad);
+    ctx.drawImage(outCv, x - pad, y - pad);
     ctx.restore();
   }
 
@@ -541,7 +542,7 @@ function render(forExport){
 
   const startY = y;
   let maxW = logoW;
-  const outlinePx = (+$("logoOutline").value || 0) * base * 1.25;
+  const outlinePx = (+$("logoOutline").value || 0) * base * 1.1;
 
   if($("showLogo").checked){
     if(isBorderlessLogo){
