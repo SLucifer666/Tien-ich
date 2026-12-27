@@ -38,6 +38,13 @@ button.active { outline:2px solid var(--accent); }
 .hint-mini { font-size:11px; color:var(--muted); margin-top:4px; }
 .place-row { display:flex; gap:6px; align-items:center; }
 .place-row button { flex:0 0 auto; padding:7px 10px; font-size:12px; }
+
+.collapse-box { border:1px solid var(--border); border-radius:10px; background:var(--panel2); margin:8px 0; overflow:hidden; }
+.collapse-hdr { width:100%; display:flex; align-items:center; justify-content:space-between; padding:9px 12px; background:transparent; border:none; border-radius:0; color:var(--text); font-size:13px; font-weight:700; cursor:pointer; text-align:left; }
+.collapse-hdr:hover { background:rgba(255,255,255,0.03); }
+.collapse-sign { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; border:1px solid var(--border); color:var(--accent); font-size:15px; font-weight:700; line-height:1; }
+.collapse-body { padding:10px; border-top:1px solid var(--border); display:none; }
+.collapse-box.open .collapse-body { display:block; }
 </style>
 </head>
 <body>
@@ -90,15 +97,23 @@ button.active { outline:2px solid var(--accent); }
     </div>
     <div class="range" style="margin-top:8px;"><span>Cỡ cọ</span><input id="brushSize" type="range" min="10" max="90" value="32" /><span id="vBrush">32</span></div>
 
-    <div class="toggles">
-      <label class="tog"><input id="showLogo" type="checkbox" checked />Logo</label>
-      <label class="tog"><input id="showTitle" type="checkbox" checked />Tiêu đề</label>
-      <label class="tog"><input id="showTime" type="checkbox" checked />Thời gian</label>
-      <label class="tog"><input id="showPlace" type="checkbox" checked />Vị trí</label>
-      <label class="tog"><input id="showBar" type="checkbox" checked />Vạch vàng</label>
-      <label class="tog"><input id="showGuide" type="checkbox" checked />Viền khung</label>
-      <label class="tog" style="grid-column:span 3;"><input id="showRightMark" type="checkbox" checked />Hiện chữ góc phải (Timemark / Máy ảnh)</label>
-      <label class="tog" style="grid-column:span 3;"><input id="autoMargin" type="checkbox" checked />Tự căn chỉnh lề &amp; bẻ dòng (Ngang / Dọc)</label>
+    <div class="collapse-box" id="secToggles">
+      <button type="button" class="collapse-hdr" data-target="secToggles" aria-expanded="false">
+        <span>Tùy chọn hiển thị &amp; căn lề</span>
+        <span class="collapse-sign">+</span>
+      </button>
+      <div class="collapse-body">
+        <div class="toggles" style="margin:0;">
+          <label class="tog"><input id="showLogo" type="checkbox" checked />Logo</label>
+          <label class="tog"><input id="showTitle" type="checkbox" checked />Tiêu đề</label>
+          <label class="tog"><input id="showTime" type="checkbox" checked />Thời gian</label>
+          <label class="tog"><input id="showPlace" type="checkbox" checked />Vị trí</label>
+          <label class="tog"><input id="showBar" type="checkbox" checked />Vạch vàng</label>
+          <label class="tog"><input id="showGuide" type="checkbox" checked />Viền khung</label>
+          <label class="tog" style="grid-column:span 3;"><input id="showRightMark" type="checkbox" checked />Hiện chữ góc phải (Timemark / Máy ảnh)</label>
+          <label class="tog" style="grid-column:span 3;"><input id="autoMargin" type="checkbox" checked />Tự căn chỉnh lề &amp; bẻ dòng (Ngang / Dọc)</label>
+        </div>
+      </div>
     </div>
 
     <div class="row">
@@ -117,53 +132,61 @@ button.active { outline:2px solid var(--accent); }
       </div>
     </div>
 
-    <div class="grid-2">
-      <div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
-      <div><label>Góc phải - Dòng 2</label><input id="rightLine2" type="text" value="Máy ảnh" /></div>
-    </div>
+    <div class="collapse-box" id="secStyle">
+      <button type="button" class="collapse-hdr" data-target="secStyle" aria-expanded="false">
+        <span>Góc phải, kiểu chữ &amp; căn vị trí</span>
+        <span class="collapse-sign">+</span>
+      </button>
+      <div class="collapse-body">
+        <div class="grid-2">
+          <div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
+          <div><label>Góc phải - Dòng 2</label><input id="rightLine2" type="text" value="Máy ảnh" /></div>
+        </div>
 
-    <div class="grid-2">
-      <div>
-        <label for="titleWeight">Độ đậm Tiêu đề</label>
-        <select id="titleWeight">
-          <option value="700" selected>Đậm (700)</option>
-          <option value="800">Siêu đậm (800)</option>
-          <option value="600">Bán đậm (600)</option>
-        </select>
-      </div>
-      <div>
-        <label for="detailWeight">Độ đậm Thời gian / Vị trí</label>
-        <select id="detailWeight">
-          <option value="400" selected>Mảnh (400)</option>
-          <option value="500">Mảnh vừa (500)</option>
-          <option value="600">Bán đậm (600)</option>
-        </select>
+        <div class="grid-2">
+          <div>
+            <label for="titleWeight">Độ đậm Tiêu đề</label>
+            <select id="titleWeight">
+              <option value="700" selected>Đậm (700)</option>
+              <option value="800">Siêu đậm (800)</option>
+              <option value="600">Bán đậm (600)</option>
+            </select>
+          </div>
+          <div>
+            <label for="detailWeight">Độ đậm Thời gian / Vị trí</label>
+            <select id="detailWeight">
+              <option value="400" selected>Mảnh (400)</option>
+              <option value="500">Mảnh vừa (500)</option>
+              <option value="600">Bán đậm (600)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="logoStyle">Kiểu hiển thị Logo</label>
+            <select id="logoStyle">
+              <option value="borderless" selected>Viền trắng ôm theo nét logo (không nền)</option>
+              <option value="full">Thẻ trắng + Crop Protection</option>
+              <option value="compact">Thẻ trắng gọn</option>
+            </select>
+          </div>
+          <div>
+            <label for="shadowStrength">Độ nét bóng chữ</label>
+            <select id="shadowStrength">
+              <option value="high">Đậm rõ</option>
+              <option value="medium" selected>Vừa (Khuyên dùng)</option>
+              <option value="low">Nhẹ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="range"><span>Viền logo</span><input id="logoOutline" type="range" min="0" max="12" value="5.5" step="0.5" /><span id="vOutline">5.5</span></div>
+        <div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
+        <div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
+        <div class="range" style="margin-bottom:0;"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
       </div>
     </div>
-
-    <div class="grid-2">
-      <div>
-        <label for="logoStyle">Kiểu hiển thị Logo</label>
-        <select id="logoStyle">
-          <option value="borderless" selected>Viền trắng ôm theo nét logo (không nền)</option>
-          <option value="full">Thẻ trắng + Crop Protection</option>
-          <option value="compact">Thẻ trắng gọn</option>
-        </select>
-      </div>
-      <div>
-        <label for="shadowStrength">Độ nét bóng chữ</label>
-        <select id="shadowStrength">
-          <option value="high">Đậm rõ</option>
-          <option value="medium" selected>Vừa (Khuyên dùng)</option>
-          <option value="low">Nhẹ</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="range"><span>Viền logo</span><input id="logoOutline" type="range" min="0" max="12" value="5.5" step="0.5" /><span id="vOutline">5.5</span></div>
-    <div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
-    <div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
-    <div class="range"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
 
     <div class="actions">
       <button class="primary" id="btnExport" type="button">Xuất JPG</button>
@@ -263,7 +286,8 @@ button.active { outline:2px solid var(--accent); }
     const road = addr.house_number && addr.road ? (addr.house_number + " " + addr.road) : (addr.road || "");
     const ward = addr.suburb || addr.quarter || addr.village || addr.hamlet || addr.town || "";
     const province = addr.state || addr.province || addr.city || addr.county || "";
-    const raw = [road, ward, province].map(s => String(s || "").trim()).filter(Boolean);
+    const cleanPrefix = s => String(s || "").trim().replace(/^(tỉnh|thành phố|tp\.?)\s+/i, "").trim();
+    const raw = [road, ward, province].map(cleanPrefix).filter(Boolean);
     const dedup = [];
     const norm = s => s.toLowerCase().replace(/^(tỉnh|thành phố|tp\.?|xã|phường|thị trấn)\s+/i, "").trim();
     for(const item of raw){
@@ -512,6 +536,17 @@ button.active { outline:2px solid var(--accent); }
   cv.addEventListener("pointerdown",e=>{ if(!state.img) return; cv.setPointerCapture(e.pointerId); const p=pt(e); if(state.tool==="erase"){ state.drag="erase"; const rad=(+$("brushSize").value)*(cv.width/1200); maskCtx.fillStyle="#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill(); render(false); } else { const b=state.bounds; if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ state.drag="move"; state.manualPos=true; state.start=p; state.pos0={x:state.pos.x,y:state.pos.y}; } } });
   cv.addEventListener("pointermove",e=>{ if(!state.drag||!state.img) return; const p=pt(e); if(state.drag==="erase"){ const rad=(+$("brushSize").value)*(cv.width/1200); maskCtx.fillStyle="#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill(); render(false); } else if(state.drag==="move"){ state.pos.x=Math.max(0,Math.min(0.85,state.pos0.x+(p.x-state.start.x)/cv.width)); state.pos.y=Math.max(0,Math.min(0.85,state.pos0.y+(p.y-state.start.y)/cv.height)); $("rx").value=Math.round(state.pos.x*100); $("ry").value=Math.round(state.pos.y*100); syncRangeLabels(); render(false); } });
   cv.addEventListener("pointerup",()=>{ state.drag=null; });
+
+  document.querySelectorAll(".collapse-hdr").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const box = document.getElementById(btn.dataset.target);
+      if(!box) return;
+      const opened = box.classList.toggle("open");
+      btn.setAttribute("aria-expanded", opened ? "true" : "false");
+      const sign = btn.querySelector(".collapse-sign");
+      if(sign) sign.textContent = opened ? "−" : "+";
+    });
+  });
 
   syncRangeLabels(); renderPresetBar(); loadSavedLogo();
   const c=document.createElement("canvas"); c.width=900; c.height=1200; const g=c.getContext("2d"); g.fillStyle="#334155"; g.fillRect(0,0,900,1200);
