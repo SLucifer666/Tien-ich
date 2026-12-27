@@ -9,32 +9,23 @@
 :root { --bg:#0f172a; --panel:#1e293b; --panel2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --accent:#facc15; --border:#334155; }
 * { box-sizing:border-box; }
 html, body { max-width: 100%; overflow-x: hidden; }
-.app, .card, .row, .presets { max-width: 100%; min-width: 0; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; }
-.row > * { flex: 1 1 140px; min-width: 0; max-width: 100%; }
-@media (max-width: 720px) {
-  .grid-2 { grid-template-columns: 1fr !important; }
-  input[type="file"] { max-width: 100%; width: 100%; }
-}
 body { margin:0; font-family:system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:12px; }
 .app { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1.3fr 1fr; gap:12px; }
 @media (max-width:900px){ .app{ grid-template-columns:1fr; } }
-.card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px; }
-.canvas-wrap { background:var(--panel2); border-radius:10px; overflow:hidden; display:flex; justify-content:center; align-items:center; min-height:200px; max-height:70vh; touch-action:none; }
+.card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px; min-width:0; }
+.canvas-wrap { background:var(--panel2); border-radius:10px; overflow:hidden; display:flex; justify-content:center; align-items:center; min-height:220px; max-height:70vh; touch-action:none; }
 canvas { max-width:100%; max-height:70vh; width:auto; height:auto; display:block; border-radius:8px; }
 .presets { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
-.preset-btn { padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid var(--border); background:var(--panel2); color:var(--text); cursor:pointer; white-space: normal; text-align: left; }
+.preset-btn { padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid var(--border); background:var(--panel2); color:var(--text); cursor:pointer; }
 .preset-btn.active { background:var(--accent); color:#111827; border-color:var(--accent); font-weight:700; }
-.grid-2 { display:grid; grid-template-columns: minmax(0, 1fr) !important; gap:8px; margin-bottom:8px; }
-.grid-2 > * { min-width: 0 !important; max-width: 100% !important; }
+.grid-2 { display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:8px; }
 label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
 input[type="text"], input[type="date"], textarea, select { width:100%; padding:7px 9px; border-radius:8px; border:1px solid var(--border); background:var(--panel2); color:var(--text); font-family:inherit; }
-input[type="file"] { width: 100% !important; max-width: 100% !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 textarea { min-height:66px; resize:vertical; }
 .row { margin-bottom:8px; }
 .toggles { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0; }
 .tog { display:flex; gap:6px; align-items:center; background:var(--panel2); border:1px solid var(--border); padding:6px 8px; border-radius:8px; font-size:12px; cursor:pointer; }
-.range { display:grid; grid-template-columns:80px 1fr 44px; gap:8px; align-items:center; font-size:12px; margin-bottom:6px; }
+.range { display:grid; grid-template-columns:80px 1fr 48px; gap:8px; align-items:center; font-size:12px; margin-bottom:6px; }
 .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 button { border:1px solid var(--border); background:var(--panel2); color:var(--text); padding:8px 12px; border-radius:8px; font-weight:600; cursor:pointer; font-size:13px; }
 button.primary { background:var(--accent); color:#111827; border-color:var(--accent); }
@@ -47,855 +38,472 @@ button.active { outline:2px solid var(--accent); }
 .hint-mini { font-size:11px; color:var(--muted); margin-top:4px; }
 .place-row { display:flex; gap:6px; align-items:center; }
 .place-row button { flex:0 0 auto; padding:7px 10px; font-size:12px; }
-.app, .app * { max-width: 100%; box-sizing: border-box; }
 </style>
 </head>
 <body>
 <div class="app">
-<div class="card">
-<div class="canvas-wrap"><canvas id="cv"></canvas></div>
-<div class="note">
-<b>v8.5</b> · Tỷ lệ ảnh: <span id="orientBadge" class="badge">Chưa tải</span>
-<span id="statusText" style="margin-left:8px;color:#cbd5e1;">Sẵn sàng</span>
-</div>
-</div>
-<div class="card">
-<label>Preset nhanh (1 chạm)</label>
-<div class="presets" id="presetBar"></div>
-<div class="grid-2">
-<input id="presetName" type="text" placeholder="Tên preset mới" />
-<div class="actions" style="margin:0;">
-<button id="btnSavePreset" type="button">Lưu</button>
-<button id="btnDelPreset" type="button">Xóa</button>
-</div>
-</div>
+  <div class="card">
+    <div class="canvas-wrap"><canvas id="cv" width="900" height="1200"></canvas></div>
+    <div class="note">
+      <b>v8.5</b> · Tỷ lệ ảnh: <span id="orientBadge" class="badge">Chưa tải</span>
+      <span id="statusText" style="margin-left:8px;color:#cbd5e1;">Sẵn sàng</span>
+    </div>
+  </div>
+  <div class="card">
+    <label>Preset nhanh (1 chạm)</label>
+    <div class="presets" id="presetBar"></div>
+    <div class="grid-2">
+      <input id="presetName" type="text" placeholder="Tên preset mới" />
+      <div class="actions" style="margin:0;">
+        <button id="btnSavePreset" type="button">Lưu</button>
+        <button id="btnDelPreset" type="button">Xóa</button>
+      </div>
+    </div>
 
-<div class="grid-2">
-<div>
-<label>Ảnh gốc</label>
-<div class="source-btns">
-<button id="btnCamera" type="button">Máy ảnh</button>
-<button id="btnGallery" type="button">Bộ sưu tập</button>
-</div>
-<input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
-<input id="galleryInput" type="file" accept="image/*" style="display:none;" />
-<div class="logo-status"><span id="photoName">Chưa chọn ảnh gốc</span></div>
-<div class="hint-mini">Chụp ảnh sẽ tự lấy GPS &amp; ngày chụp; bạn vẫn sửa lại ở các ô bên dưới bất cứ lúc nào.</div>
-</div>
-<div>
-<label>Logo PNG (tự nhớ sau khi nạp)</label>
-<input id="logoInput" type="file" accept="image/*" />
-<div class="logo-status">
-<span id="logoStatus">Logo mặc định</span>
-<button id="btnClearLogo" type="button" class="btn-sm" style="display:none;">Xóa logo lưu</button>
-</div>
-</div>
-</div>
+    <div class="grid-2">
+      <div>
+        <label>Ảnh gốc</label>
+        <div class="source-btns">
+          <button id="btnCamera" type="button">Máy ảnh</button>
+          <button id="btnGallery" type="button">Bộ sưu tập</button>
+        </div>
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+        <input id="galleryInput" type="file" accept="image/*" style="display:none;" />
+        <div class="logo-status"><span id="photoName">Chưa chọn ảnh gốc</span></div>
+        <div class="hint-mini">Chụp ảnh tự cập nhật GPS &amp; ngày chụp; bạn vẫn sửa lại ở các ô bên dưới bất cứ lúc nào.</div>
+      </div>
+      <div>
+        <label>Logo PNG (tự nhớ sau khi nạp)</label>
+        <input id="logoInput" type="file" accept="image/*" />
+        <div class="logo-status">
+          <span id="logoStatus">Logo mặc định</span>
+          <button id="btnClearLogo" type="button" class="btn-sm" style="display:none;">Xóa logo lưu</button>
+        </div>
+      </div>
+    </div>
 
-<div class="actions">
-<button id="toolDrag" type="button" class="active">Kéo chữ</button>
-<button id="toolErase" type="button">Cọ xóa chữ cũ</button>
-<button id="toolClearMask" type="button">Xóa nét cọ</button>
-<button id="btnAutoAlign" type="button">Căn lề lại</button>
-</div>
-<div class="range" style="margin-top:8px;"><span>Cỡ cọ</span><input id="brushSize" type="range" min="10" max="90" value="32" /><span id="vBrush">32</span></div>
+    <div class="actions">
+      <button id="toolDrag" type="button" class="active">Kéo chữ</button>
+      <button id="toolErase" type="button">Cọ xóa chữ cũ</button>
+      <button id="toolClearMask" type="button">Xóa nét cọ</button>
+      <button id="btnAutoAlign" type="button">Căn lề lại</button>
+    </div>
+    <div class="range" style="margin-top:8px;"><span>Cỡ cọ</span><input id="brushSize" type="range" min="10" max="90" value="32" /><span id="vBrush">32</span></div>
 
-<div class="toggles">
-<label class="tog"><input id="showLogo" type="checkbox" checked />Logo</label>
-<label class="tog"><input id="showTitle" type="checkbox" checked />Tiêu đề</label>
-<label class="tog"><input id="showTime" type="checkbox" checked />Thời gian</label>
-<label class="tog"><input id="showPlace" type="checkbox" checked />Vị trí</label>
-<label class="tog"><input id="showBar" type="checkbox" checked />Vạch vàng</label>
-<label class="tog"><input id="showGuide" type="checkbox" checked />Viền khung</label>
-<label class="tog" style="grid-column:span 3;"><input id="showRightMark" type="checkbox" checked />Hiện chữ góc phải (Timemark / Máy ảnh)</label>
-<label class="tog" style="grid-column:span 3;"><input id="autoMargin" type="checkbox" checked />Tự căn chỉnh lề &amp; bẻ dòng (Ngang / Dọc)</label>
-</div>
+    <div class="toggles">
+      <label class="tog"><input id="showLogo" type="checkbox" checked />Logo</label>
+      <label class="tog"><input id="showTitle" type="checkbox" checked />Tiêu đề</label>
+      <label class="tog"><input id="showTime" type="checkbox" checked />Thời gian</label>
+      <label class="tog"><input id="showPlace" type="checkbox" checked />Vị trí</label>
+      <label class="tog"><input id="showBar" type="checkbox" checked />Vạch vàng</label>
+      <label class="tog"><input id="showGuide" type="checkbox" checked />Viền khung</label>
+      <label class="tog" style="grid-column:span 3;"><input id="showRightMark" type="checkbox" checked />Hiện chữ góc phải (Timemark / Máy ảnh)</label>
+      <label class="tog" style="grid-column:span 3;"><input id="autoMargin" type="checkbox" checked />Tự căn chỉnh lề &amp; bẻ dòng (Ngang / Dọc)</label>
+    </div>
 
-<div class="row">
-<label>Tiêu đề (nhấn Enter để xuống dòng)</label>
-<textarea id="titleInput">Chiến dịch tư vấn kỹ thuật</textarea>
-</div>
-<div class="grid-2">
-<div><label>Ngày</label><input id="datePicker" type="date" value="2026-12-27" /></div>
-<div><label>Hiển thị thời gian</label><input id="timeInput" type="text" value="Chủ nhật, Th12 27, 2026" /></div>
-</div>
-<div class="row">
-<label>Vị trí</label>
-<div class="place-row">
-<input id="placeInput" type="text" value="2a ĐT844, Tràm Chim, Đồng Tháp" />
-<button id="btnGPS" type="button">Lấy GPS</button>
-</div>
-</div>
+    <div class="row">
+      <label>Tiêu đề (nhấn Enter để xuống dòng)</label>
+      <textarea id="titleInput">Chiến dịch tư vấn kỹ thuật</textarea>
+    </div>
+    <div class="grid-2">
+      <div><label>Ngày</label><input id="datePicker" type="date" value="2026-12-27" /></div>
+      <div><label>Hiển thị thời gian</label><input id="timeInput" type="text" value="Chủ Nhật, Th12 27, 2026" /></div>
+    </div>
+    <div class="row">
+      <label>Vị trí</label>
+      <div class="place-row">
+        <input id="placeInput" type="text" value="2a ĐT844, Tràm Chim, Đồng Tháp" />
+        <button id="btnGPS" type="button">Lấy GPS</button>
+      </div>
+    </div>
 
-<div class="grid-2">
-<div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
-<div><label>Góc phải - Dòng 2</label><input id="rightLine2" type="text" value="Máy ảnh" /></div>
-</div>
+    <div class="grid-2">
+      <div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
+      <div><label>Góc phải - Dòng 2</label><input id="rightLine2" type="text" value="Máy ảnh" /></div>
+    </div>
 
-<div class="grid-2">
-<div>
-<label for="titleWeight">Độ đậm Tiêu đề</label>
-<select id="titleWeight">
-<option value="700" selected>Đậm (700)</option>
-<option value="800">Siêu đậm (800)</option>
-<option value="600">Bán đậm (600)</option>
-</select>
-</div>
-<div>
-<label for="detailWeight">Độ đậm Thời gian / Vị trí</label>
-<select id="detailWeight">
-<option value="400" selected>Mảnh (400)</option>
-<option value="500">Mảnh vừa (500)</option>
-<option value="600">Bán đậm (600)</option>
-</select>
-</div>
-</div>
+    <div class="grid-2">
+      <div>
+        <label for="titleWeight">Độ đậm Tiêu đề</label>
+        <select id="titleWeight">
+          <option value="700" selected>Đậm (700)</option>
+          <option value="800">Siêu đậm (800)</option>
+          <option value="600">Bán đậm (600)</option>
+        </select>
+      </div>
+      <div>
+        <label for="detailWeight">Độ đậm Thời gian / Vị trí</label>
+        <select id="detailWeight">
+          <option value="400" selected>Mảnh (400)</option>
+          <option value="500">Mảnh vừa (500)</option>
+          <option value="600">Bán đậm (600)</option>
+        </select>
+      </div>
+    </div>
 
-<div class="grid-2">
-<div>
-<label for="logoStyle">Kiểu hiển thị Logo</label>
-<select id="logoStyle">
-<option value="borderless" selected>Viền trắng ôm theo nét logo (không nền)</option>
-<option value="full">Thẻ trắng + Crop Protection</option>
-<option value="compact">Thẻ trắng gọn</option>
-</select>
-</div>
-<div>
-<label for="shadowStrength">Độ nét bóng chữ</label>
-<select id="shadowStrength">
-<option value="high">Đậm rõ</option>
-<option value="medium" selected>Vừa (Khuyên dùng)</option>
-<option value="low">Nhẹ</option>
-</select>
-</div>
-</div>
+    <div class="grid-2">
+      <div>
+        <label for="logoStyle">Kiểu hiển thị Logo</label>
+        <select id="logoStyle">
+          <option value="borderless" selected>Viền trắng ôm theo nét logo (không nền)</option>
+          <option value="full">Thẻ trắng + Crop Protection</option>
+          <option value="compact">Thẻ trắng gọn</option>
+        </select>
+      </div>
+      <div>
+        <label for="shadowStrength">Độ nét bóng chữ</label>
+        <select id="shadowStrength">
+          <option value="high">Đậm rõ</option>
+          <option value="medium" selected>Vừa (Khuyên dùng)</option>
+          <option value="low">Nhẹ</option>
+        </select>
+      </div>
+    </div>
 
-<div class="range"><span>Viền logo</span><input id="logoOutline" type="range" min="0" max="12" value="5.5" step="0.5" /><span id="vOutline">5.5</span></div>
-<div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
-<div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
-<div class="range"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
+    <div class="range"><span>Viền logo</span><input id="logoOutline" type="range" min="0" max="12" value="5.5" step="0.5" /><span id="vOutline">5.5</span></div>
+    <div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
+    <div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
+    <div class="range"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
 
-<div class="actions">
-<button class="primary" id="btnExport" type="button">Xuất JPG</button>
-<button id="btnAutoDate" type="button">Tính lại Thứ</button>
-<button id="btnExportJson" type="button">Xuất JSON</button>
-<button id="btnImportJson" type="button">Nhập JSON</button>
-<input id="jsonInput" type="file" accept="application/json" style="display:none;" />
-</div>
-</div>
+    <div class="actions">
+      <button class="primary" id="btnExport" type="button">Xuất JPG</button>
+      <button id="btnAutoDate" type="button">Tính lại Thứ</button>
+      <button id="btnExportJson" type="button">Xuất JSON</button>
+      <button id="btnImportJson" type="button">Nhập JSON</button>
+      <input id="jsonInput" type="file" accept="application/json" style="display:none;" />
+    </div>
+  </div>
 </div>
 
 <script>
-const STORAGE_KEY = "timemark_presets_v8_5";
-const LOGO_STORAGE_KEY = "timemark_saved_logo_v8_5";
-const WEEKDAYS = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
-const DEFAULT_PRESETS = [
-  {
-    name: "Tư vấn kỹ thuật",
-    title: "Chiến dịch tư vấn kỹ thuật",
-    place: "2a ĐT844, Tràm Chim, Đồng Tháp",
-    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 5.5, shadowStrength: "medium",
-    showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
-    rightLine1: "Timemark", rightLine2: "Máy ảnh",
-    x: 3, y: 72, scale: 100
-  },
-  {
-    name: "Mẫu thuốc dọc",
-    title: "Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108",
-    place: "Bê Tông, Mỹ Hiệp, Đồng Tháp",
-    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 5.5, shadowStrength: "medium",
-    showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
-    rightLine1: "Timemark", rightLine2: "Máy ảnh",
-    x: 3, y: 72, scale: 100
-  },
-  {
-    name: "Tọa đàm Zoom CAT",
-    title: "Tọa đàm Zoom meeting_CAT",
-    place: "48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp",
-    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 5.5, shadowStrength: "medium",
-    showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
-    rightLine1: "Timemark", rightLine2: "Máy ảnh",
-    x: 3, y: 66, scale: 100
+(function(){
+  const STORAGE_KEY = "timemark_presets_v8_5";
+  const LOGO_STORAGE_KEY = "timemark_saved_logo_v8_5";
+  const WEEKDAYS = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+  const DEFAULT_PRESETS = [
+    { name:"Tư vấn kỹ thuật", title:"Chiến dịch tư vấn kỹ thuật", place:"2a ĐT844, Tràm Chim, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:72, scale:100 },
+    { name:"Mẫu thuốc dọc", title:"Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108", place:"Bê Tông, Mỹ Hiệp, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:72, scale:100 },
+    { name:"Tọa đàm Zoom CAT", title:"Tọa đàm Zoom meeting_CAT", place:"48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:66, scale:100 }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const maskCv = document.createElement("canvas"), maskCtx = maskCv.getContext("2d");
+  const cleanCv = document.createElement("canvas"), cleanCtx = cleanCv.getContext("2d");
+
+  const state = { img:null, logo:null, tool:"drag", pos:{x:0.03,y:0.72}, scale:1, bounds:{x:0,y:0,w:200,h:120}, drag:null, manualPos:false, manualTime:false, manualPlace:false, activePreset:"" };
+  const setStatus = m => { if($("statusText")) $("statusText").textContent = m || ""; };
+  const isPortrait = () => state.img && state.img.naturalHeight >= state.img.naturalWidth;
+
+  function safeGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function safeSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  function safeDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+
+  function updateOrientationBadge(){
+    if(!state.img){ $("orientBadge").textContent = "Chưa tải"; return; }
+    $("orientBadge").textContent = (isPortrait() ? "Ảnh dọc " : "Ảnh ngang ") + "(" + state.img.naturalWidth + "x" + state.img.naturalHeight + ")";
   }
-];
 
-const cv = document.getElementById("cv");
-const ctx = cv.getContext("2d");
-const maskCv = document.createElement("canvas");
-const maskCtx = maskCv.getContext("2d");
-const cleanCv = document.createElement("canvas");
-const cleanCtx = cleanCv.getContext("2d");
-const $ = id => document.getElementById(id);
-
-const state = {
-  img: null, logo: null, tool: "drag",
-  pos: { x: 0.03, y: 0.72 }, scale: 1,
-  bounds: { x: 0, y: 0, w: 200, h: 120 },
-  drag: null, manualPos: false, manualTime: false, manualPlace: false, activePreset: ""
-};
-
-function setStatus(msg){ $("statusText").textContent = msg || ""; }
-function isPortrait(){ return state.img && state.img.naturalHeight >= state.img.naturalWidth; }
-
-function updateOrientationBadge(){
-  if(!state.img){ $("orientBadge").textContent = "Chưa tải"; return; }
-  const p = isPortrait();
-  $("orientBadge").textContent = p
-    ? ("Ảnh dọc (" + state.img.naturalWidth + "x" + state.img.naturalHeight + ")")
-    : ("Ảnh ngang (" + state.img.naturalWidth + "x" + state.img.naturalHeight + ")");
-}
-
-function updateLogoUI(isSaved){
-  if(isSaved){
-    $("logoStatus").textContent = "Đã lưu logo PNG tự động";
-    $("logoStatus").style.color = "#4ade80";
-    $("btnClearLogo").style.display = "inline-block";
-  } else {
-    $("logoStatus").textContent = "Logo mặc định";
-    $("logoStatus").style.color = "#94a3b8";
-    $("btnClearLogo").style.display = "none";
+  function updateLogoUI(saved){
+    $("logoStatus").textContent = saved ? "Đã lưu logo PNG tự động" : "Logo mặc định";
+    $("logoStatus").style.color = saved ? "#4ade80" : "#94a3b8";
+    $("btnClearLogo").style.display = saved ? "inline-block" : "none";
   }
-}
 
-function saveLogoToStorage(imgEl){
-  try {
+  function saveLogoToStorage(im){
     const maxSide = 800;
-    let w = imgEl.naturalWidth || imgEl.width;
-    let h = imgEl.naturalHeight || imgEl.height;
-    if(w > maxSide || h > maxSide){
-      const ratio = Math.min(maxSide / w, maxSide / h);
-      w = Math.round(w * ratio);
-      h = Math.round(h * ratio);
-    }
-    const tmp = document.createElement("canvas");
-    tmp.width = w; tmp.height = h;
-    tmp.getContext("2d").drawImage(imgEl, 0, 0, w, h);
-    localStorage.setItem(LOGO_STORAGE_KEY, tmp.toDataURL("image/png"));
+    let w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    if(w > maxSide || h > maxSide){ const r = Math.min(maxSide/w, maxSide/h); w = Math.round(w*r); h = Math.round(h*r); }
+    const tmp = document.createElement("canvas"); tmp.width = w; tmp.height = h;
+    tmp.getContext("2d").drawImage(im,0,0,w,h);
+    safeSet(LOGO_STORAGE_KEY, tmp.toDataURL("image/png"));
     updateLogoUI(true);
-  } catch(e) {
-    setStatus("Logo hơi lớn, không lưu tự động được");
   }
-}
 
-function loadSavedLogo(){
-  try {
-    const saved = localStorage.getItem(LOGO_STORAGE_KEY);
+  function loadSavedLogo(){
+    const saved = safeGet(LOGO_STORAGE_KEY);
     if(!saved){ updateLogoUI(false); return; }
     const im = new Image();
     im.onload = () => { state.logo = im; updateLogoUI(true); render(false); };
     im.onerror = () => updateLogoUI(false);
     im.src = saved;
-  } catch(e) {
-    updateLogoUI(false);
   }
-}
 
-function loadPresets(){
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_PRESETS.slice();
-  } catch(e) { return DEFAULT_PRESETS.slice(); }
-}
-let presets = loadPresets();
+  let presets = (() => {
+    try { const d = JSON.parse(safeGet(STORAGE_KEY) || "null"); return Array.isArray(d)&&d.length ? d : DEFAULT_PRESETS.slice(); }
+    catch(e){ return DEFAULT_PRESETS.slice(); }
+  })();
 
-function savePresetsToStorage(){
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(presets)); } catch(e) {}
-}
-
-function applyPreset(p){
-  state.activePreset = p.name;
-  state.manualPos = false;
-  $("titleInput").value = p.title || "";
-  if(p.place != null && !state.manualPlace) $("placeInput").value = p.place;
-  $("titleWeight").value = p.titleWeight || "700";
-  $("detailWeight").value = p.detailWeight || "400";
-  $("logoStyle").value = p.logoStyle || "borderless";
-  $("logoOutline").value = p.logoOutline != null ? p.logoOutline : 5.5;
-  $("shadowStrength").value = p.shadowStrength || "medium";
-  $("showLogo").checked = p.showLogo !== false;
-  $("showTitle").checked = p.showTitle !== false;
-  $("showTime").checked = p.showTime !== false;
-  $("showPlace").checked = p.showPlace !== false;
-  $("showBar").checked = p.showBar !== false;
-  $("showRightMark").checked = p.showRightMark !== false;
-  if(p.rightLine1 != null) $("rightLine1").value = p.rightLine1;
-  if(p.rightLine2 != null) $("rightLine2").value = p.rightLine2;
-  $("rs").value = p.scale != null ? p.scale : 100;
-  state.scale = (+$("rs").value) / 100;
-  syncRangeLabels();
-  renderPresetBar();
-  render(false);
-}
-
-function renderPresetBar(){
-  const bar = $("presetBar");
-  bar.innerHTML = "";
-  presets.forEach(p => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "preset-btn" + (p.name === state.activePreset ? " active" : "");
-    btn.textContent = p.name;
-    btn.onclick = () => applyPreset(p);
-    bar.appendChild(btn);
-  });
-}
-
-function syncRangeLabels(){
-  $("vx").textContent = $("rx").value + "%";
-  $("vy").textContent = $("ry").value + "%";
-  $("vs").textContent = $("rs").value + "%";
-  $("vOutline").textContent = $("logoOutline").value;
-}
-
-function toLocalISO(dt){
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, "0");
-  const d = String(dt.getDate()).padStart(2, "0");
-  return y + "-" + m + "-" + d;
-}
-
-function fmtDate(iso){
-  if(!iso) return "";
-  const parts = iso.split("-").map(Number);
-  const dt = new Date(parts[0], parts[1]-1, parts[2]);
-  return isNaN(dt.getTime()) ? "" : (WEEKDAYS[dt.getDay()] + ", Th" + parts[1] + " " + parts[2] + ", " + parts[0]);
-}
-
-function applyPhotoDate(file, isCamera){
-  const dt = isCamera ? new Date() : new Date(file && file.lastModified ? file.lastModified : Date.now());
-  const iso = toLocalISO(dt);
-  $("datePicker").value = iso;
-  if(!state.manualTime){
-    $("timeInput").value = fmtDate(iso);
+  function syncRangeLabels(){
+    $("vx").textContent = $("rx").value + "%";
+    $("vy").textContent = $("ry").value + "%";
+    $("vs").textContent = $("rs").value + "%";
+    $("vOutline").textContent = $("logoOutline").value;
+    $("vBrush").textContent = $("brushSize").value;
   }
-}
 
-async function fetchGPSAddress(force){
-  if(!navigator.geolocation){
-    setStatus("Thiết bị không hỗ trợ GPS");
-    return;
+  function toLocalISO(dt){
+    return dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
   }
-  if(!force && state.manualPlace) return;
-  setStatus("Đang lấy GPS...");
-  navigator.geolocation.getCurrentPosition(async pos => {
-    try {
-      const lat = pos.coords.latitude;
-      const lon = pos.coords.longitude;
-      const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&accept-language=vi";
-      const res = await fetch(url);
-      if(!res.ok) throw new Error("HTTP");
-      const data = await res.json();
-      const addr = data.address || {};
-      const parts = [
-        addr.house_number && addr.road ? (addr.house_number + " " + addr.road) : (addr.road || ""),
-        addr.suburb || addr.quarter || addr.village || addr.hamlet || "",
-        addr.city || addr.town || addr.county || "",
-        addr.state || ""
-      ].filter(Boolean);
-      const compact = parts.slice(0, 3).join(", ") || (data.display_name || "").split(",").slice(0, 3).join(",").trim();
-      if(compact && (force || !state.manualPlace)){
-        $("placeInput").value = compact;
-        state.manualPlace = false;
-        render(false);
-        setStatus("Đã cập nhật vị trí GPS");
+  function fmtDate(iso){
+    if(!iso) return "";
+    const p = iso.split("-").map(Number), dt = new Date(p[0], p[1]-1, p[2]);
+    return isNaN(dt.getTime()) ? "" : (WEEKDAYS[dt.getDay()] + ", Th" + p[1] + " " + p[2] + ", " + p[0]);
+  }
+
+  function applyPhotoDate(file, isCamera){
+    const dt = isCamera ? new Date() : new Date((file && file.lastModified) || Date.now());
+    const iso = toLocalISO(dt);
+    $("datePicker").value = iso;
+    if(!state.manualTime) $("timeInput").value = fmtDate(iso);
+  }
+
+  function fetchGPSAddress(force){
+    if(!navigator.geolocation){ setStatus("Thiết bị không hỗ trợ GPS"); return; }
+    if(!force && state.manualPlace) return;
+    setStatus("Đang lấy GPS...");
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(pos.coords.latitude) + "&lon=" + encodeURIComponent(pos.coords.longitude) + "&accept-language=vi";
+        const res = await fetch(url);
+        if(!res.ok) throw new Error("HTTP");
+        const data = await res.json(), a = data.address || {};
+        const parts = [a.house_number && a.road ? (a.house_number+" "+a.road) : (a.road||""), a.suburb||a.quarter||a.village||a.hamlet||"", a.city||a.town||a.county||a.state||""].filter(Boolean);
+        const text = parts.slice(0,3).join(", ") || (data.display_name||"").split(",").slice(0,3).join(",").trim();
+        if(text && (force || !state.manualPlace)){ $("placeInput").value = text; state.manualPlace = false; render(false); setStatus("Đã cập nhật vị trí GPS"); }
+      } catch(e){ setStatus("Không đổi được địa chỉ GPS (giữ ô cũ)"); }
+    }, () => setStatus("Chưa cấp quyền GPS (giữ ô cũ)"), { enableHighAccuracy:true, timeout:8000, maximumAge:30000 });
+  }
+
+  function wrapLines(text, maxW, fontSpec){
+    const out = []; ctx.save(); ctx.font = fontSpec;
+    for(const raw of String(text||"").split("\n")){
+      const t = raw.trim(); if(!t) continue;
+      let cur = "";
+      for(const w of t.split(/\s+/)){
+        const test = cur ? cur+" "+w : w;
+        if(ctx.measureText(test).width <= maxW || !cur) cur = test; else { out.push(cur); cur = w; }
       }
-    } catch(e) {
-      setStatus("Không đổi được tên địa chỉ GPS (giữ ô cũ)");
+      if(cur) out.push(cur);
     }
-  }, () => {
-    setStatus("Chưa cấp quyền GPS (giữ ô cũ)");
-  }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
-}
-
-function wrapLines(text, maxWidth, fontSpec){
-  const raw = String(text || "").split("\n");
-  const lines = [];
-  ctx.save();
-  ctx.font = fontSpec;
-  for(let k=0; k<raw.length; k++){
-    const t = raw[k].trim();
-    if(!t) continue;
-    const words = t.split(/\s+/);
-    let cur = "";
-    for(let i=0; i<words.length; i++){
-      const w = words[i];
-      const test = cur ? (cur + " " + w) : w;
-      if(ctx.measureText(test).width <= maxWidth || !cur) cur = test;
-      else { lines.push(cur); cur = w; }
-    }
-    if(cur) lines.push(cur);
-  }
-  ctx.restore();
-  return lines;
-}
-
-function rebuildCleanBase(){
-  if(!state.img) return;
-  cleanCv.width = cv.width;
-  cleanCv.height = cv.height;
-  cleanCtx.clearRect(0,0,cv.width,cv.height);
-  cleanCtx.drawImage(state.img,0,0);
-
-  const blurCv = document.createElement("canvas");
-  blurCv.width = cv.width;
-  blurCv.height = cv.height;
-  const bctx = blurCv.getContext("2d");
-  bctx.filter = "blur(" + Math.max(12, Math.round(cv.width*0.014)) + "px)";
-  bctx.drawImage(state.img,0,0);
-
-  const patch = document.createElement("canvas");
-  patch.width = cv.width;
-  patch.height = cv.height;
-  const pctx = patch.getContext("2d");
-  pctx.drawImage(blurCv,0,0);
-  pctx.globalCompositeOperation = "destination-in";
-  pctx.filter = "blur(" + Math.max(6, Math.round(cv.width*0.006)) + "px)";
-  pctx.drawImage(maskCv,0,0);
-  cleanCtx.drawImage(patch,0,0);
-}
-
-function roundRect(c,x,y,w,h,r){
-  c.beginPath();
-  c.moveTo(x+r,y);
-  c.arcTo(x+w,y,x+w,y+h,r);
-  c.arcTo(x+w,y+h,x,y+h,r);
-  c.arcTo(x,y+h,x,y,r);
-  c.arcTo(x,y,x+w,y,r);
-  c.closePath();
-}
-
-function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
-  if(outlinePx > 0.2){
-    const pad = Math.ceil(outlinePx * 2.5 + 4 * base);
-    const w = Math.max(1, Math.ceil(dw));
-    const h = Math.max(1, Math.ceil(dh));
-
-    const sCv = document.createElement("canvas");
-    sCv.width = w; sCv.height = h;
-    const sctx = sCv.getContext("2d");
-    sctx.imageSmoothingEnabled = true;
-    sctx.imageSmoothingQuality = "high";
-    sctx.drawImage(imgEl, 0, 0, w, h);
-    sctx.globalCompositeOperation = "source-in";
-    sctx.fillStyle = "#ffffff";
-    sctx.fillRect(0, 0, w, h);
-
-    const outCv = document.createElement("canvas");
-    outCv.width = w + pad * 2;
-    outCv.height = h + pad * 2;
-    const octx = outCv.getContext("2d");
-    octx.imageSmoothingEnabled = true;
-    octx.imageSmoothingQuality = "high";
-
-    const steps = 24;
-    for(let i = 0; i < steps; i++){
-      const ang = (Math.PI * 2 * i) / steps;
-      octx.drawImage(sCv, pad + Math.cos(ang) * outlinePx, pad + Math.sin(ang) * outlinePx);
-    }
-    const innerSteps = 12;
-    for(let i = 0; i < innerSteps; i++){
-      const ang = (Math.PI * 2 * i) / innerSteps;
-      octx.drawImage(sCv, pad + Math.cos(ang) * (outlinePx * 0.55), pad + Math.sin(ang) * (outlinePx * 0.55));
-    }
-    octx.drawImage(sCv, pad, pad);
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.shadowColor = "rgba(0,0,0,0.22)";
-    ctx.shadowBlur = 3 * base;
-    ctx.shadowOffsetY = 1.2 * base;
-    ctx.drawImage(outCv, x - pad, y - pad);
-    ctx.restore();
+    ctx.restore(); return out;
   }
 
-  ctx.save();
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(imgEl, x, y, dw, dh);
-  ctx.restore();
-}
-
-function computeAutoMargins(w, h){
-  const portrait = h >= w;
-  return {
-    marginX: portrait ? Math.round(w * 0.032) : Math.round(w * 0.025),
-    marginY: portrait ? Math.round(h * 0.015) : Math.round(h * 0.022)
-  };
-}
-
-function render(forExport){
-  if(!state.img) return;
-  rebuildCleanBase();
-  ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.drawImage(cleanCv,0,0);
-
-  if(!forExport && state.tool === "erase"){
-    ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#ef4444"; ctx.drawImage(maskCv,0,0); ctx.restore();
+  function rebuildCleanBase(){
+    if(!state.img) return;
+    cleanCv.width = cv.width; cleanCv.height = cv.height;
+    cleanCtx.clearRect(0,0,cv.width,cv.height); cleanCtx.drawImage(state.img,0,0);
+    const blurCv = document.createElement("canvas"); blurCv.width = cv.width; blurCv.height = cv.height;
+    const bctx = blurCv.getContext("2d");
+    bctx.filter = "blur(" + Math.max(12, Math.round(cv.width*0.014)) + "px)"; bctx.drawImage(state.img,0,0);
+    const patch = document.createElement("canvas"); patch.width = cv.width; patch.height = cv.height;
+    const pctx = patch.getContext("2d");
+    pctx.drawImage(blurCv,0,0); pctx.globalCompositeOperation = "destination-in";
+    pctx.filter = "blur(" + Math.max(6, Math.round(cv.width*0.006)) + "px)"; pctx.drawImage(maskCv,0,0);
+    cleanCtx.drawImage(patch,0,0);
   }
 
-  const w = cv.width;
-  const h = cv.height;
-  const portrait = isPortrait();
-  const autoMargin = $("autoMargin").checked;
-  const { marginX, marginY } = computeAutoMargins(w, h);
-  const bottomEdgeY = h - marginY;
-
-  const refDim = portrait ? Math.min(w, h) * 1.56 : Math.max(w, h) * 0.92;
-  const base = refDim * 0.001 * state.scale;
-
-  const logoStyle = $("logoStyle").value || "borderless";
-  const isCompactLogo = logoStyle === "compact";
-  const isBorderlessLogo = logoStyle === "borderless";
-  const logoW = (isCompactLogo ? 124 : (isBorderlessLogo ? 196 : 136)) * base;
-  const logoH = (isCompactLogo ? 54 : (isBorderlessLogo ? 68 : 72)) * base;
-  const titleSize = 30 * base;
-  const detailSize = 27.5 * base;
-  const barW = Math.max(3.5, 4.2 * base);
-  const barGap = 13 * base;
-  const font = '"Roboto",system-ui,-apple-system,sans-serif';
-
-  const titleW = $("titleWeight").value;
-  const detailW = $("detailWeight").value;
-
-  const x = autoMargin && !state.manualPos ? marginX : (state.pos.x * w);
-  const maxBlockW = Math.max(140, w - x - marginX - ($("showRightMark").checked ? 140 * base : 0));
-
-  const titleLines = $("showTitle").checked ? wrapLines($("titleInput").value, maxBlockW, titleW + " " + titleSize + "px " + font) : [];
-  const detailMaxW = Math.max(80, maxBlockW - ($("showBar").checked ? barW + barGap : 0));
-  const timeLines = $("showTime").checked ? wrapLines($("timeInput").value, detailMaxW, detailW + " " + detailSize + "px " + font) : [];
-  const placeLines = $("showPlace").checked ? wrapLines($("placeInput").value, detailMaxW, detailW + " " + detailSize + "px " + font) : [];
-  const detailLines = timeLines.concat(placeLines);
-
-  const lineHTitle = titleSize * 1.30;
-  const lineHDetail = detailSize * 1.42;
-  const gapLogoTitle = 14 * base;
-  const gapTitleDetail = 17 * base;
-
-  const totalEstH =
-    ($("showLogo").checked ? logoH + gapLogoTitle : 0) +
-    (titleLines.length ? titleLines.length * lineHTitle + gapTitleDetail : 0) +
-    detailLines.length * lineHDetail;
-
-  let y;
-  if(autoMargin && !state.manualPos){
-    y = Math.max(marginY, bottomEdgeY - totalEstH);
-    state.pos.x = x / w;
-    state.pos.y = y / h;
-    $("rx").value = Math.round(state.pos.x * 100);
-    $("ry").value = Math.round(state.pos.y * 100);
-    syncRangeLabels();
-  } else {
-    y = Math.min(bottomEdgeY - Math.min(totalEstH, h * 0.4), state.pos.y * h);
+  function roundRect(c,x,y,w,h,r){
+    c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
   }
 
-  const scrimTop = Math.max(0, Math.min(h * 0.65, y - 40 * base));
-  const grad = ctx.createLinearGradient(0, scrimTop, 0, h);
-  grad.addColorStop(0, "rgba(15, 23, 42, 0)");
-  grad.addColorStop(0.6, "rgba(15, 23, 42, 0.14)");
-  grad.addColorStop(1, "rgba(15, 23, 42, 0.30)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, scrimTop, w, h - scrimTop);
+  function drawLogoWithOutline(im, x, y, dw, dh, outlinePx, base){
+    if(outlinePx > 0.2){
+      const pad = Math.ceil(outlinePx*2.5 + 4*base), w = Math.max(1,Math.ceil(dw)), h = Math.max(1,Math.ceil(dh));
+      const sCv = document.createElement("canvas"); sCv.width = w; sCv.height = h;
+      const sctx = sCv.getContext("2d"); sctx.drawImage(im,0,0,w,h); sctx.globalCompositeOperation = "source-in"; sctx.fillStyle = "#fff"; sctx.fillRect(0,0,w,h);
+      const outCv = document.createElement("canvas"); outCv.width = w+pad*2; outCv.height = h+pad*2;
+      const octx = outCv.getContext("2d");
+      for(let i=0;i<24;i++){ const a = Math.PI*2*i/24; octx.drawImage(sCv, pad+Math.cos(a)*outlinePx, pad+Math.sin(a)*outlinePx); }
+      for(let i=0;i<12;i++){ const a = Math.PI*2*i/12; octx.drawImage(sCv, pad+Math.cos(a)*outlinePx*0.55, pad+Math.sin(a)*outlinePx*0.55); }
+      octx.drawImage(sCv, pad, pad);
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.22)"; ctx.shadowBlur = 3*base; ctx.shadowOffsetY = 1.2*base; ctx.drawImage(outCv, x-pad, y-pad); ctx.restore();
+    }
+    ctx.drawImage(im, x, y, dw, dh);
+  }
 
-  const startY = y;
-  let maxW = logoW;
-  const outlinePx = (+$("logoOutline").value || 0) * base * 1.1;
+  function render(forExport){
+    if(!state.img) return;
+    rebuildCleanBase();
+    ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(cleanCv,0,0);
+    if(!forExport && state.tool === "erase"){ ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#ef4444"; ctx.drawImage(maskCv,0,0); ctx.restore(); }
 
-  if($("showLogo").checked){
-    if(isBorderlessLogo){
-      if(state.logo){
-        const r = Math.min(logoW / state.logo.naturalWidth, logoH / state.logo.naturalHeight);
-        const dw = state.logo.naturalWidth * r;
-        const dh = state.logo.naturalHeight * r;
-        maxW = Math.max(maxW, dw);
-        drawLogoWithOutline(state.logo, x, y + (logoH - dh) / 2, dw, dh, outlinePx, base);
+    const w = cv.width, h = cv.height, portrait = isPortrait();
+    const marginX = portrait ? Math.round(w*0.032) : Math.round(w*0.025);
+    const marginY = portrait ? Math.round(h*0.015) : Math.round(h*0.022);
+    const bottomEdgeY = h - marginY;
+    const base = (portrait ? Math.min(w,h)*1.56 : Math.max(w,h)*0.92) * 0.001 * state.scale;
+
+    const logoStyle = $("logoStyle").value || "borderless";
+    const isCompact = logoStyle === "compact", isBorderless = logoStyle === "borderless";
+    const logoW = (isCompact ? 124 : (isBorderless ? 196 : 136)) * base;
+    const logoH = (isCompact ? 54 : (isBorderless ? 68 : 72)) * base;
+    const titleSize = 30*base, detailSize = 27.5*base, barW = Math.max(3.5,4.2*base), barGap = 13*base;
+    const font = '"Roboto",system-ui,-apple-system,sans-serif';
+    const titleW = $("titleWeight").value, detailW = $("detailWeight").value;
+
+    const x = $("autoMargin").checked && !state.manualPos ? marginX : state.pos.x*w;
+    const maxBlockW = Math.max(140, w - x - marginX - ($("showRightMark").checked ? 140*base : 0));
+    const titleLines = $("showTitle").checked ? wrapLines($("titleInput").value, maxBlockW, titleW+" "+titleSize+"px "+font) : [];
+    const detailMaxW = Math.max(80, maxBlockW - ($("showBar").checked ? barW+barGap : 0));
+    const detailLines = ($("showTime").checked ? wrapLines($("timeInput").value, detailMaxW, detailW+" "+detailSize+"px "+font) : [])
+      .concat($("showPlace").checked ? wrapLines($("placeInput").value, detailMaxW, detailW+" "+detailSize+"px "+font) : []);
+
+    const lineHTitle = titleSize*1.3, lineHDetail = detailSize*1.42, gapLogoTitle = 14*base, gapTitleDetail = 17*base;
+    const totalEstH = ($("showLogo").checked ? logoH+gapLogoTitle : 0) + (titleLines.length ? titleLines.length*lineHTitle+gapTitleDetail : 0) + detailLines.length*lineHDetail;
+
+    let y = ($("autoMargin").checked && !state.manualPos) ? Math.max(marginY, bottomEdgeY - totalEstH) : Math.min(bottomEdgeY - Math.min(totalEstH, h*0.4), state.pos.y*h);
+    if($("autoMargin").checked && !state.manualPos){
+      state.pos.x = x/w; state.pos.y = y/h;
+      $("rx").value = Math.round(state.pos.x*100); $("ry").value = Math.round(state.pos.y*100); syncRangeLabels();
+    }
+
+    const scrimTop = Math.max(0, Math.min(h*0.65, y - 40*base));
+    const grad = ctx.createLinearGradient(0, scrimTop, 0, h);
+    grad.addColorStop(0,"rgba(15,23,42,0)"); grad.addColorStop(0.6,"rgba(15,23,42,0.14)"); grad.addColorStop(1,"rgba(15,23,42,0.30)");
+    ctx.fillStyle = grad; ctx.fillRect(0, scrimTop, w, h-scrimTop);
+
+    const startY = y; let maxW = logoW;
+    const outlinePx = (+$("logoOutline").value || 0) * base * 1.1;
+
+    if($("showLogo").checked){
+      if(isBorderless){
+        if(state.logo){
+          const r = Math.min(logoW/state.logo.naturalWidth, logoH/state.logo.naturalHeight);
+          const dw = state.logo.naturalWidth*r, dh = state.logo.naturalHeight*r;
+          maxW = Math.max(maxW, dw);
+          drawLogoWithOutline(state.logo, x, y+(logoH-dh)/2, dw, dh, outlinePx, base);
+        } else {
+          ctx.save(); ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.font="800 "+(34*base)+"px "+font;
+          ctx.lineJoin="round"; ctx.lineWidth=Math.max(3,outlinePx*1.4); ctx.strokeStyle="#fff"; ctx.strokeText("syngenta", x+2*base, y+logoH*0.54);
+          ctx.fillStyle="#003087"; ctx.fillText("syngenta", x+2*base, y+logoH*0.54); ctx.restore();
+        }
       } else {
-        ctx.save();
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.font = "800 " + (34 * base) + "px " + font;
-        ctx.lineJoin = "round";
-        ctx.lineWidth = Math.max(3, outlinePx * 1.4);
-        ctx.strokeStyle = "#ffffff";
-        ctx.strokeText("syngenta", x + 2 * base, y + logoH * 0.54);
-        ctx.fillStyle = "#003087";
-        ctx.fillText("syngenta", x + 2 * base, y + logoH * 0.54);
+        ctx.save(); ctx.fillStyle="#fff"; roundRect(ctx,x,y,logoW,logoH,10*base); ctx.fill();
+        if(state.logo){ roundRect(ctx,x,y,logoW,logoH,10*base); ctx.clip(); const pad=7*base, r=Math.min((logoW-pad*2)/state.logo.naturalWidth,(logoH-pad*2)/state.logo.naturalHeight), dw=state.logo.naturalWidth*r, dh=state.logo.naturalHeight*r; ctx.drawImage(state.logo,x+(logoW-dw)/2,y+(logoH-dh)/2,dw,dh); }
         ctx.restore();
       }
-    } else {
-      ctx.save();
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(0,0,0,0.18)";
-      ctx.shadowBlur = 7 * base;
-      ctx.shadowOffsetY = 2 * base;
-      roundRect(ctx, x, y, logoW, logoH, 10 * base);
-      ctx.fill();
-      ctx.restore();
+      y += logoH + gapLogoTitle;
+    }
 
-      if(state.logo){
-        ctx.save();
-        roundRect(ctx, x, y, logoW, logoH, 10 * base);
-        ctx.clip();
-        const pad = 7 * base;
-        const r = Math.min((logoW - pad * 2) / state.logo.naturalWidth, (logoH - pad * 2) / state.logo.naturalHeight);
-        const dw = state.logo.naturalWidth * r;
-        const dh = state.logo.naturalHeight * r;
-        ctx.drawImage(state.logo, x + (logoW - dw) / 2, y + (logoH - dh) / 2, dw, dh);
-        ctx.restore();
-      } else {
-        ctx.save();
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "#003087";
-        ctx.font = "700 " + (20 * base) + "px " + font;
-        ctx.fillText("syngenta", x + logoW / 2, y + logoH * 0.52);
+    const sh = $("shadowStrength").value, shA = sh==="high"?0.58:(sh==="medium"?0.34:0.20);
+    ctx.textAlign="left"; ctx.textBaseline="top"; ctx.shadowColor="rgba(0,0,0,"+shA+")"; ctx.shadowBlur=sh==="high"?4.5*base:2.2*base; ctx.shadowOffsetY=1.2*base;
+
+    if(titleLines.length){
+      ctx.fillStyle="#f8fafc"; ctx.font=titleW+" "+titleSize+"px "+font;
+      titleLines.forEach((line,i)=>{ maxW=Math.max(maxW,ctx.measureText(line).width); ctx.fillText(line,x,y+i*lineHTitle); });
+      y += titleLines.length*lineHTitle + gapTitleDetail;
+    }
+    if(detailLines.length){
+      const barOffset = $("showBar").checked ? barW+barGap : 0;
+      if($("showBar").checked){ ctx.save(); ctx.shadowColor="rgba(0,0,0,0.25)"; ctx.fillStyle="#facc15"; ctx.fillRect(x,y+detailSize*0.14,barW,detailLines.length*lineHDetail-detailSize*0.30); ctx.restore(); }
+      ctx.fillStyle="#f8fafc"; ctx.font=detailW+" "+detailSize+"px "+font;
+      detailLines.forEach((line,i)=>{ maxW=Math.max(maxW,barOffset+ctx.measureText(line).width); ctx.fillText(line,x+barOffset,y+i*lineHDetail); });
+      y += detailLines.length*lineHDetail;
+    }
+    if($("showRightMark").checked){
+      const r1=($("rightLine1").value||"").trim(), r2=($("rightLine2").value||"").trim();
+      if(r1||r2){
+        const rSize1=22.5*base, rSize2=19*base, rx=w-marginX;
+        ctx.save(); ctx.textAlign="right"; ctx.textBaseline="bottom"; ctx.fillStyle="#f8fafc";
+        if(r2){ ctx.font="400 "+rSize2+"px "+font; ctx.fillText(r2,rx,bottomEdgeY); }
+        if(r1){ ctx.font="600 "+rSize1+"px "+font; ctx.fillText(r1,rx,r2?(bottomEdgeY-rSize2-5*base):bottomEdgeY); }
         ctx.restore();
       }
     }
-    y += logoH + gapLogoTitle;
-  }
-
-  const sh = $("shadowStrength").value;
-  const shA = sh === "high" ? 0.58 : (sh === "medium" ? 0.34 : 0.20);
-  ctx.textAlign = "left";
-  ctx.textBaseline = "top";
-  ctx.shadowColor = "rgba(0,0,0," + shA + ")";
-  ctx.shadowBlur = sh === "high" ? Math.max(3.5, 4.5 * base) : Math.max(1.5, 2.2 * base);
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.max(1, 1.2 * base);
-
-  if(titleLines.length){
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = titleW + " " + titleSize + "px " + font;
-    titleLines.forEach((line, i) => {
-      maxW = Math.max(maxW, ctx.measureText(line).width);
-      ctx.fillText(line, x, y + i * lineHTitle);
-    });
-    y += titleLines.length * lineHTitle + gapTitleDetail;
-  }
-
-  if(detailLines.length){
-    const barOffset = $("showBar").checked ? barW + barGap : 0;
-    if($("showBar").checked){
-      ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.25)";
-      ctx.shadowBlur = 2 * base;
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(x, y + detailSize * 0.14, barW, detailLines.length * lineHDetail - detailSize * 0.30);
-      ctx.restore();
-    }
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = detailW + " " + detailSize + "px " + font;
-    detailLines.forEach((line, i) => {
-      maxW = Math.max(maxW, barOffset + ctx.measureText(line).width);
-      ctx.fillText(line, x + barOffset, y + i * lineHDetail);
-    });
-    y += detailLines.length * lineHDetail;
-  }
-
-  if($("showRightMark").checked){
-    const r1 = ($("rightLine1").value || "").trim();
-    const r2 = ($("rightLine2").value || "").trim();
-    if(r1 || r2){
-      const rSize1 = 22.5 * base;
-      const rSize2 = 19 * base;
-      const rLineGap = 5 * base;
-      const rx = w - marginX;
-      ctx.save();
-      ctx.textAlign = "right";
-      ctx.textBaseline = "bottom";
-      ctx.fillStyle = "#f8fafc";
-      ctx.shadowColor = "rgba(0,0,0," + shA + ")";
-      ctx.shadowBlur = Math.max(2, 3 * base);
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = Math.max(1, 1.2 * base);
-      if(r2){
-        ctx.font = "400 " + rSize2 + "px " + font;
-        ctx.fillText(r2, rx, bottomEdgeY);
-      }
-      if(r1){
-        ctx.font = "600 " + rSize1 + "px " + font;
-        ctx.fillText(r1, rx, r2 ? (bottomEdgeY - rSize2 - rLineGap) : bottomEdgeY);
-      }
-      ctx.restore();
+    ctx.shadowColor="transparent";
+    state.bounds = { x, y:startY, w:Math.min(maxW,maxBlockW), h:Math.max(40*base,y-startY) };
+    if(!forExport && $("showGuide").checked && state.tool==="drag"){
+      ctx.save(); ctx.strokeStyle="#facc15"; ctx.lineWidth=Math.max(2,w*0.002); ctx.setLineDash([8,6]); ctx.strokeRect(state.bounds.x,state.bounds.y,state.bounds.w,state.bounds.h); ctx.restore();
     }
   }
 
-  ctx.shadowColor = "transparent";
-  state.bounds = { x, y: startY, w: Math.min(maxW, maxBlockW), h: Math.max(40 * base, y - startY) };
-  if(!forExport && $("showGuide").checked && state.tool === "drag"){
-    const b = state.bounds;
-    ctx.save();
-    ctx.strokeStyle = "#facc15";
-    ctx.lineWidth = Math.max(2, w * 0.002);
-    ctx.setLineDash([8,6]);
-    ctx.strokeRect(b.x, b.y, b.w, b.h);
-    ctx.restore();
+  function applyPreset(p){
+    state.activePreset=p.name; state.manualPos=false;
+    $("titleInput").value=p.title||""; if(p.place!=null && !state.manualPlace) $("placeInput").value=p.place;
+    $("titleWeight").value=p.titleWeight||"700"; $("detailWeight").value=p.detailWeight||"400";
+    $("logoStyle").value=p.logoStyle||"borderless"; $("logoOutline").value=p.logoOutline!=null?p.logoOutline:5.5;
+    $("shadowStrength").value=p.shadowStrength||"medium";
+    $("showLogo").checked=p.showLogo!==false; $("showTitle").checked=p.showTitle!==false; $("showTime").checked=p.showTime!==false;
+    $("showPlace").checked=p.showPlace!==false; $("showBar").checked=p.showBar!==false; $("showRightMark").checked=p.showRightMark!==false;
+    if(p.rightLine1!=null) $("rightLine1").value=p.rightLine1; if(p.rightLine2!=null) $("rightLine2").value=p.rightLine2;
+    $("rs").value=p.scale!=null?p.scale:100; state.scale=(+$("rs").value)/100;
+    syncRangeLabels(); renderPresetBar(); render(false);
   }
-}
 
-function pt(e){
-  const r = cv.getBoundingClientRect();
-  return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
-}
-
-cv.addEventListener("pointerdown", e => {
-  if(!state.img) return;
-  cv.setPointerCapture(e.pointerId);
-  const p = pt(e);
-  if(state.tool === "erase"){
-    state.drag = "erase";
-    const rad = (+$("brushSize").value) * (cv.width / 1200);
-    maskCtx.fillStyle = "#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill();
-    render(false);
-  } else {
-    const b = state.bounds;
-    if(p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h){
-      state.drag = "move"; state.manualPos = true; state.start = p; state.pos0 = { x: state.pos.x, y: state.pos.y };
-    }
+  function renderPresetBar(){
+    const bar=$("presetBar"); bar.innerHTML="";
+    presets.forEach(p=>{ const b=document.createElement("button"); b.type="button"; b.className="preset-btn"+(p.name===state.activePreset?" active":""); b.textContent=p.name; b.onclick=()=>applyPreset(p); bar.appendChild(b); });
   }
-});
 
-cv.addEventListener("pointermove", e => {
-  if(!state.drag || !state.img) return;
-  const p = pt(e);
-  if(state.drag === "erase"){
-    const rad = (+$("brushSize").value) * (cv.width / 1200);
-    maskCtx.fillStyle = "#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill();
-    render(false);
-  } else if(state.drag === "move"){
-    state.pos.x = Math.max(0, Math.min(0.85, state.pos0.x + (p.x - state.start.x) / cv.width));
-    state.pos.y = Math.max(0, Math.min(0.85, state.pos0.y + (p.y - state.start.y) / cv.height));
-    $("rx").value = Math.round(state.pos.x * 100);
-    $("ry").value = Math.round(state.pos.y * 100);
-    syncRangeLabels();
-    render(false);
+  function loadImg(file, kind, isCamera){
+    setStatus("Đang tải ảnh...");
+    const url=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{
+      if(kind==="main"){
+        state.img=im; state.manualPos=false; cv.width=maskCv.width=im.naturalWidth; cv.height=maskCv.height=im.naturalHeight;
+        maskCtx.clearRect(0,0,cv.width,cv.height); $("photoName").textContent=file.name||(isCamera?"Ảnh vừa chụp":"Đã chọn ảnh gốc");
+        updateOrientationBadge(); applyPhotoDate(file,!!isCamera);
+        if(isCamera) fetchGPSAddress(false); else setStatus("Đã tải & cập nhật ngày chụp");
+      } else { state.logo=im; saveLogoToStorage(im); setStatus("Đã lưu logo PNG tự động"); }
+      render(false); setTimeout(()=>URL.revokeObjectURL(url),1500);
+    };
+    im.onerror=()=>setStatus("Không đọc được ảnh này.");
+    im.src=url;
   }
-});
-cv.addEventListener("pointerup", () => { state.drag = null; });
 
-function loadImg(file, kind, isCamera){
-  setStatus("Đang tải ảnh...");
-  const url = URL.createObjectURL(file);
-  const im = new Image();
-  im.onload = () => {
-    if(kind === "main"){
-      state.img = im;
-      state.manualPos = false;
-      cv.width = maskCv.width = im.naturalWidth;
-      cv.height = maskCv.height = im.naturalHeight;
-      maskCtx.clearRect(0,0,cv.width,cv.height);
-      $("photoName").textContent = file.name || (isCamera ? "Ảnh vừa chụp" : "Đã chọn ảnh gốc");
-      updateOrientationBadge();
-      applyPhotoDate(file, !!isCamera);
-      if(isCamera){
-        fetchGPSAddress(false);
-      } else {
-        setStatus("Đã tải & cập nhật ngày chụp");
-      }
-    } else {
-      state.logo = im;
-      saveLogoToStorage(im);
-      setStatus("Đã lưu logo PNG tự động");
-    }
-    render(false);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  $("btnCamera").onclick=()=>$("cameraInput").click();
+  $("btnGallery").onclick=()=>$("galleryInput").click();
+  $("cameraInput").onchange=e=>{ if(e.target.files&&e.target.files[0]) loadImg(e.target.files[0],"main",true); };
+  $("galleryInput").onchange=e=>{ if(e.target.files&&e.target.files[0]) loadImg(e.target.files[0],"main",false); };
+  $("logoInput").onchange=e=>{ if(e.target.files&&e.target.files[0]) loadImg(e.target.files[0],"logo",false); };
+  $("btnGPS").onclick=()=>fetchGPSAddress(true);
+  $("btnClearLogo").onclick=()=>{ safeDel(LOGO_STORAGE_KEY); state.logo=null; $("logoInput").value=""; updateLogoUI(false); render(false); };
+  $("btnAutoAlign").onclick=()=>{ state.manualPos=false; $("autoMargin").checked=true; render(false); setStatus("Đã căn lề tự động"); };
+  $("toolDrag").onclick=()=>{ state.tool="drag"; $("toolDrag").classList.add("active"); $("toolErase").classList.remove("active"); render(false); };
+  $("toolErase").onclick=()=>{ state.tool="erase"; $("toolErase").classList.add("active"); $("toolDrag").classList.remove("active"); render(false); };
+  $("toolClearMask").onclick=()=>{ maskCtx.clearRect(0,0,maskCv.width,maskCv.height); render(false); };
+
+  $("btnSavePreset").onclick=()=>{
+    const name=($("presetName").value||"").trim(); if(!name) return;
+    const item={ name, title:$("titleInput").value, place:$("placeInput").value, titleWeight:$("titleWeight").value, detailWeight:$("detailWeight").value, logoStyle:$("logoStyle").value, logoOutline:+$("logoOutline").value, shadowStrength:$("shadowStrength").value, showLogo:$("showLogo").checked, showTitle:$("showTitle").checked, showTime:$("showTime").checked, showPlace:$("showPlace").checked, showBar:$("showBar").checked, showRightMark:$("showRightMark").checked, rightLine1:$("rightLine1").value, rightLine2:$("rightLine2").value, x:+$("rx").value, y:+$("ry").value, scale:+$("rs").value };
+    const idx=presets.findIndex(x=>x.name===name); if(idx>=0) presets[idx]=item; else presets.push(item);
+    state.activePreset=name; safeSet(STORAGE_KEY,JSON.stringify(presets)); renderPresetBar();
   };
-  im.onerror = () => setStatus("Không đọc được ảnh này.");
-  im.src = url;
+  $("btnDelPreset").onclick=()=>{
+    if(!state.activePreset||presets.length<=1) return;
+    presets=presets.filter(x=>x.name!==state.activePreset); state.activePreset=presets[0].name;
+    safeSet(STORAGE_KEY,JSON.stringify(presets)); applyPreset(presets[0]);
+  };
+  $("btnExportJson").onclick=()=>{ const a=document.createElement("a"); a.download="timemark_presets_v8_5.json"; a.href=URL.createObjectURL(new Blob([JSON.stringify(presets,null,2)],{type:"application/json"})); a.click(); };
+  $("btnImportJson").onclick=()=>$("jsonInput").click();
+  $("jsonInput").onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=()=>{ try{ const d=JSON.parse(fr.result); if(Array.isArray(d)&&d.length){ presets=d; safeSet(STORAGE_KEY,JSON.stringify(presets)); applyPreset(presets[0]); } }catch(err){} }; fr.readAsText(f); };
+
+  $("brushSize").oninput=syncRangeLabels;
+  $("logoOutline").oninput=()=>{ syncRangeLabels(); render(false); };
+  $("datePicker").oninput=()=>{ if(!state.manualTime) $("timeInput").value=fmtDate($("datePicker").value); render(false); };
+  $("timeInput").oninput=()=>{ state.manualTime=true; render(false); };
+  $("placeInput").oninput=()=>{ state.manualPlace=true; render(false); };
+  $("btnAutoDate").onclick=()=>{ state.manualTime=false; $("timeInput").value=fmtDate($("datePicker").value); render(false); };
+  ["showLogo","showTitle","showTime","showPlace","showBar","showGuide","showRightMark","autoMargin","titleInput","rightLine1","rightLine2","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id=>$(id).addEventListener("input",()=>render(false)));
+  ["rx","ry","rs"].forEach(id=>$(id).addEventListener("input",()=>{ if(id!=="rs") state.manualPos=true; state.pos.x=+$("rx").value/100; state.pos.y=+$("ry").value/100; state.scale=+$("rs").value/100; syncRangeLabels(); render(false); }));
+
+  $("btnExport").onclick=()=>{ if(!state.img) return; render(true); const a=document.createElement("a"); a.download="timemark_v8_5.jpg"; a.href=cv.toDataURL("image/jpeg",0.94); a.click(); render(false); };
+
+  function pt(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*(cv.width/r.width), y:(e.clientY-r.top)*(cv.height/r.height) }; }
+  cv.addEventListener("pointerdown",e=>{ if(!state.img) return; cv.setPointerCapture(e.pointerId); const p=pt(e); if(state.tool==="erase"){ state.drag="erase"; const rad=(+$("brushSize").value)*(cv.width/1200); maskCtx.fillStyle="#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill(); render(false); } else { const b=state.bounds; if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ state.drag="move"; state.manualPos=true; state.start=p; state.pos0={x:state.pos.x,y:state.pos.y}; } } });
+  cv.addEventListener("pointermove",e=>{ if(!state.drag||!state.img) return; const p=pt(e); if(state.drag==="erase"){ const rad=(+$("brushSize").value)*(cv.width/1200); maskCtx.fillStyle="#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill(); render(false); } else if(state.drag==="move"){ state.pos.x=Math.max(0,Math.min(0.85,state.pos0.x+(p.x-state.start.x)/cv.width)); state.pos.y=Math.max(0,Math.min(0.85,state.pos0.y+(p.y-state.start.y)/cv.height)); $("rx").value=Math.round(state.pos.x*100); $("ry").value=Math.round(state.pos.y*100); syncRangeLabels(); render(false); } });
+  cv.addEventListener("pointerup",()=>{ state.drag=null; });
+
+  syncRangeLabels(); renderPresetBar(); loadSavedLogo();
+  const c=document.createElement("canvas"); c.width=900; c.height=1200; const g=c.getContext("2d"); g.fillStyle="#334155"; g.fillRect(0,0,900,1200);
+  const im=new Image(); im.onload=()=>{ state.img=im; cv.width=maskCv.width=900; cv.height=maskCv.height=1200; updateOrientationBadge(); applyPreset(presets[0]); }; im.src=c.toDataURL("image/jpeg",0.85);
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
-
-$("btnClearLogo").onclick = () => {
-  try { localStorage.removeItem(LOGO_STORAGE_KEY); } catch(e) {}
-  state.logo = null; $("logoInput").value = "";
-  updateLogoUI(false); setStatus("Đã xóa logo đã lưu"); render(false);
-};
-
-$("btnAutoAlign").onclick = () => {
-  state.manualPos = false;
-  $("autoMargin").checked = true;
-  render(false);
-  setStatus("Đã căn lề tự động");
-};
-
-$("btnGPS").onclick = () => fetchGPSAddress(true);
-$("btnCamera").onclick = () => $("cameraInput").click();
-$("btnGallery").onclick = () => $("galleryInput").click();
-$("cameraInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main", true); };
-$("galleryInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main", false); };
-$("logoInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "logo", false); };
-$("toolDrag").onclick = () => { state.tool = "drag"; $("toolDrag").classList.add("active"); $("toolErase").classList.remove("active"); render(false); };
-$("toolErase").onclick = () => { state.tool = "erase"; $("toolErase").classList.add("active"); $("toolDrag").classList.remove("active"); render(false); };
-$("toolClearMask").onclick = () => { maskCtx.clearRect(0,0,maskCv.width,maskCv.height); render(false); };
-
-$("btnSavePreset").onclick = () => {
-  const name = ($("presetName").value || "").trim(); if(!name) return;
-  const item = {
-    name, title: $("titleInput").value, place: $("placeInput").value,
-    titleWeight: $("titleWeight").value, detailWeight: $("detailWeight").value,
-    logoStyle: $("logoStyle").value, logoOutline: +$("logoOutline").value, shadowStrength: $("shadowStrength").value,
-    showLogo: $("showLogo").checked, showTitle: $("showTitle").checked,
-    showTime: $("showTime").checked, showPlace: $("showPlace").checked, showBar: $("showBar").checked,
-    showRightMark: $("showRightMark").checked, rightLine1: $("rightLine1").value, rightLine2: $("rightLine2").value,
-    x: +$("rx").value, y: +$("ry").value, scale: +$("rs").value
-  };
-  const idx = presets.findIndex(x => x.name === name);
-  if(idx >= 0) presets[idx] = item; else presets.push(item);
-  state.activePreset = name;
-  savePresetsToStorage();
-  renderPresetBar();
-};
-
-$("btnDelPreset").onclick = () => {
-  if(!state.activePreset || presets.length <= 1) return;
-  presets = presets.filter(x => x.name !== state.activePreset);
-  state.activePreset = presets[0].name;
-  savePresetsToStorage();
-  applyPreset(presets[0]);
-};
-
-$("btnExportJson").onclick = () => {
-  const blob = new Blob([JSON.stringify(presets, null, 2)], { type: "application/json" });
-  const a = document.createElement("a"); a.download = "timemark_presets_v8_5.json"; a.href = URL.createObjectURL(blob); a.click();
-};
-$("btnImportJson").onclick = () => $("jsonInput").click();
-$("jsonInput").onchange = e => {
-  const f = e.target.files && e.target.files[0]; if(!f) return;
-  const fr = new FileReader();
-  fr.onload = () => {
-    try {
-      const d = JSON.parse(fr.result);
-      if(Array.isArray(d) && d.length){ presets = d; savePresetsToStorage(); applyPreset(presets[0]); }
-    } catch(err) {}
-  };
-  fr.readAsText(f);
-};
-
-$("brushSize").oninput = () => { $("vBrush").textContent = $("brushSize").value; };
-$("datePicker").oninput = () => { if(!state.manualTime) $("timeInput").value = fmtDate($("datePicker").value); render(false); };
-$("timeInput").oninput = () => { state.manualTime = true; render(false); };
-$("placeInput").oninput = () => { state.manualPlace = true; render(false); };
-$("btnAutoDate").onclick = () => { state.manualTime = false; $("timeInput").value = fmtDate($("datePicker").value); render(false); };
-
-["showLogo","showTitle","showTime","showPlace","showBar","showGuide","showRightMark","autoMargin","titleInput","rightLine1","rightLine2","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id => {
-  $(id).addEventListener("input", () => render(false));
-});
-
-$("logoOutline").addEventListener("input", () => { syncRangeLabels(); render(false); });
-
-["rx","ry","rs"].forEach(id => {
-  $(id).addEventListener("input", () => {
-    if(id !== "rs") state.manualPos = true;
-    state.pos.x = +$("rx").value/100; state.pos.y = +$("ry").value/100;
-    state.scale = +$("rs").value/100;
-    syncRangeLabels();
-    render(false);
-  });
-});
-
-$("btnExport").onclick = () => {
-  if(!state.img) return;
-  render(true);
-  const a = document.createElement("a"); a.download = "timemark_v8_5.jpg"; a.href = cv.toDataURL("image/jpeg", 0.94); a.click();
-  render
+</script>
+</body>
+</html>
