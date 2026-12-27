@@ -4,7 +4,7 @@
 <link rel="manifest" href="./manifest.json" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v8.5</title>
+<title>Timemark Editor v8.6</title>
 <style>
 :root { --bg:#0f172a; --panel:#1e293b; --panel2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --accent:#facc15; --border:#334155; }
 * { box-sizing:border-box; }
@@ -52,26 +52,16 @@ button.active { outline:2px solid var(--accent); }
   <div class="card">
     <div class="canvas-wrap"><canvas id="cv" width="900" height="1200"></canvas></div>
     <div class="note">
-      <b>v8.5</b> · Tỷ lệ ảnh: <span id="orientBadge" class="badge">Chưa tải</span>
+      <b>v8.6</b> · Tỷ lệ ảnh: <span id="orientBadge" class="badge">Chưa tải</span>
       <span id="statusText" style="margin-left:8px;color:#cbd5e1;">Sẵn sàng</span>
     </div>
   </div>
   <div class="card">
-    <label>Preset nhanh (1 chạm)</label>
-    <div class="presets" id="presetBar"></div>
-    <div class="grid-2">
-      <input id="presetName" type="text" placeholder="Tên preset mới" />
-      <div class="actions" style="margin:0;">
-        <button id="btnSavePreset" type="button">Lưu</button>
-        <button id="btnDelPreset" type="button">Xóa</button>
-      </div>
-    </div>
-
     <div class="grid-2">
       <div>
         <label>Ảnh gốc</label>
         <div class="source-btns">
-          <button id="btnCamera" type="button">Máy ảnh</button>
+          <button id="btnCamera" type="button" class="primary">Máy ảnh</button>
           <button id="btnGallery" type="button">Bộ sưu tập</button>
         </div>
         <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
@@ -85,6 +75,18 @@ button.active { outline:2px solid var(--accent); }
         <div class="logo-status">
           <span id="logoStatus">Logo mặc định</span>
           <button id="btnClearLogo" type="button" class="btn-sm" style="display:none;">Xóa logo lưu</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+      <label>Preset nhanh (1 chạm)</label>
+      <div class="presets" id="presetBar"></div>
+      <div class="grid-2">
+        <input id="presetName" type="text" placeholder="Tên preset mới" />
+        <div class="actions" style="margin:0;">
+          <button id="btnSavePreset" type="button">Lưu</button>
+          <button id="btnDelPreset" type="button">Xóa</button>
         </div>
       </div>
     </div>
@@ -283,13 +285,15 @@ button.active { outline:2px solid var(--accent); }
 
   function formatVNAddress(addr, displayName){
     if(!addr) return (displayName || "").split(",").slice(0, 3).map(s => s.trim()).filter(Boolean).join(", ");
+    const cleanPrefix = s => String(s || "").trim().replace(/^(tỉnh|thành phố|tp\.?|thị xã|huyện|quận)\s+/i, "").trim();
+    const norm = s => String(s || "").toLowerCase().replace(/^(tỉnh|thành phố|tp\.?|xã|phường|thị trấn|thị xã|huyện|quận)\s+/i, "").trim();
+
     const road = addr.house_number && addr.road ? (addr.house_number + " " + addr.road) : (addr.road || "");
-    const ward = addr.suburb || addr.quarter || addr.village || addr.hamlet || addr.town || "";
+    const commune = addr.suburb || addr.quarter || addr.village || addr.commune || addr.town || addr.hamlet || addr.city_district || addr.municipality || addr.locality || addr.district || "";
     const province = addr.state || addr.province || addr.city || addr.county || "";
-    const cleanPrefix = s => String(s || "").trim().replace(/^(tỉnh|thành phố|tp\.?)\s+/i, "").trim();
-    const raw = [road, ward, province].map(cleanPrefix).filter(Boolean);
+
+    const raw = [cleanPrefix(road), cleanPrefix(commune), cleanPrefix(province)].filter(Boolean);
     const dedup = [];
-    const norm = s => s.toLowerCase().replace(/^(tỉnh|thành phố|tp\.?|xã|phường|thị trấn)\s+/i, "").trim();
     for(const item of raw){
       if(!dedup.some(x => norm(x) === norm(item))) dedup.push(item);
     }
@@ -517,7 +521,7 @@ button.active { outline:2px solid var(--accent); }
     presets=presets.filter(x=>x.name!==state.activePreset); state.activePreset=presets[0].name;
     safeSet(STORAGE_KEY,JSON.stringify(presets)); applyPreset(presets[0]);
   };
-  $("btnExportJson").onclick=()=>{ const a=document.createElement("a"); a.download="timemark_presets_v8_5.json"; a.href=URL.createObjectURL(new Blob([JSON.stringify(presets,null,2)],{type:"application/json"})); a.click(); };
+  $("btnExportJson").onclick=()=>{ const a=document.createElement("a"); a.download="timemark_presets_v8_6.json"; a.href=URL.createObjectURL(new Blob([JSON.stringify(presets,null,2)],{type:"application/json"})); a.click(); };
   $("btnImportJson").onclick=()=>$("jsonInput").click();
   $("jsonInput").onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=()=>{ try{ const d=JSON.parse(fr.result); if(Array.isArray(d)&&d.length){ presets=d; safeSet(STORAGE_KEY,JSON.stringify(presets)); applyPreset(presets[0]); } }catch(err){} }; fr.readAsText(f); };
 
@@ -530,7 +534,7 @@ button.active { outline:2px solid var(--accent); }
   ["showLogo","showTitle","showTime","showPlace","showBar","showGuide","showRightMark","autoMargin","titleInput","rightLine1","rightLine2","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id=>$(id).addEventListener("input",()=>render(false)));
   ["rx","ry","rs"].forEach(id=>$(id).addEventListener("input",()=>{ if(id!=="rs") state.manualPos=true; state.pos.x=+$("rx").value/100; state.pos.y=+$("ry").value/100; state.scale=+$("rs").value/100; syncRangeLabels(); render(false); }));
 
-  $("btnExport").onclick=()=>{ if(!state.img) return; render(true); const a=document.createElement("a"); a.download="timemark_v8_5.jpg"; a.href=cv.toDataURL("image/jpeg",0.94); a.click(); render(false); };
+  $("btnExport").onclick=()=>{ if(!state.img) return; render(true); const a=document.createElement("a"); a.download="timemark_v8_6.jpg"; a.href=cv.toDataURL("image/jpeg",0.94); a.click(); render(false); };
 
   function pt(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*(cv.width/r.width), y:(e.clientY-r.top)*(cv.height/r.height) }; }
   cv.addEventListener("pointerdown",e=>{ if(!state.img) return; cv.setPointerCapture(e.pointerId); const p=pt(e); if(state.tool==="erase"){ state.drag="erase"; const rad=(+$("brushSize").value)*(cv.width/1200); maskCtx.fillStyle="#fff"; maskCtx.beginPath(); maskCtx.arc(p.x,p.y,rad,0,Math.PI*2); maskCtx.fill(); render(false); } else { const b=state.bounds; if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ state.drag="move"; state.manualPos=true; state.start=p; state.pos0={x:state.pos.x,y:state.pos.y}; } } });
