@@ -4,7 +4,7 @@
 <link rel="manifest" href="./manifest.json" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v8.3 (Tự nhớ Logo)</title>
+<title>Timemark Editor v8.4 (Auto Margin)</title>
 <style>
 :root { --bg:#0f172a; --panel:#1e293b; --panel2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --accent:#facc15; --border:#334155; }
 * { box-sizing:border-box; }
@@ -55,7 +55,7 @@ input[type="file"] { width: 100%; min-width: 0; overflow: hidden; text-overflow:
 <div class="card">
 <div class="canvas-wrap"><canvas id="cv"></canvas></div>
 <div class="note">
-<b>v8.3</b> · Tỷ lệ ảnh: <span id="orientBadge" class="badge">Chưa tải</span>
+<b>v8.4</b> · Tỷ lệ ảnh: <span id="orientBadge" class="badge">Chưa tải</span>
 <span id="statusText" style="margin-left:8px;color:#cbd5e1;">Sẵn sàng</span>
 </div>
 </div>
@@ -86,6 +86,7 @@ input[type="file"] { width: 100%; min-width: 0; overflow: hidden; text-overflow:
 <button id="toolDrag" type="button" class="active">Kéo chữ</button>
 <button id="toolErase" type="button">Cọ xóa chữ cũ</button>
 <button id="toolClearMask" type="button">Xóa nét cọ</button>
+<button id="btnAutoAlign" type="button">Căn lề lại</button>
 </div>
 <div class="range" style="margin-top:8px;"><span>Cỡ cọ</span><input id="brushSize" type="range" min="10" max="90" value="32" /><span id="vBrush">32</span></div>
 
@@ -96,20 +97,18 @@ input[type="file"] { width: 100%; min-width: 0; overflow: hidden; text-overflow:
 <label class="tog"><input id="showPlace" type="checkbox" checked />Vị trí</label>
 <label class="tog"><input id="showBar" type="checkbox" checked />Vạch vàng</label>
 <label class="tog"><input id="showGuide" type="checkbox" checked />Viền khung</label>
-<label class="tog" style="grid-column:span 3;"><input id="autoPortrait" type="checkbox" checked />Tự căn chỉnh &amp; bẻ dòng cho ảnh dọc</label>
+<label class="tog" style="grid-column:span 3;"><input id="autoMargin" type="checkbox" checked />Tự căn chỉnh lề &amp; bẻ dòng (Ngang / Dọc)</label>
 </div>
 
 <div class="row">
 <label>Tiêu đề (nhấn Enter để xuống dòng)</label>
-<textarea id="titleInput">Tặng thuốc mẫu Incipio 100DC
-Phạm Minh Cường
-0814532108</textarea>
+<textarea id="titleInput">Chiến dịch tư vấn kỹ thuật</textarea>
 </div>
 <div class="grid-2">
-<div><label>Ngày</label><input id="datePicker" type="date" value="2026-12-23" /></div>
-<div><label>Hiển thị thời gian</label><input id="timeInput" type="text" value="Thứ Tư, Th12 23, 2026" /></div>
+<div><label>Ngày</label><input id="datePicker" type="date" value="2026-12-27" /></div>
+<div><label>Hiển thị thời gian</label><input id="timeInput" type="text" value="Chủ nhật, Th12 27, 2026" /></div>
 </div>
-<div class="row"><label>Vị trí</label><input id="placeInput" type="text" value="Bê Tông, Mỹ Hiệp, Đồng Tháp" /></div>
+<div class="row"><label>Vị trí</label><input id="placeInput" type="text" value="Tràm Chim, Đồng Tháp" /></div>
 
 <div class="grid-2">
 <div>
@@ -141,8 +140,8 @@ Phạm Minh Cường
 <div>
 <label for="shadowStrength">Độ nét bóng chữ</label>
 <select id="shadowStrength">
-<option value="high" selected>Đậm rõ (Timemark)</option>
-<option value="medium">Vừa</option>
+<option value="high">Đậm rõ</option>
+<option value="medium" selected>Vừa (Khuyên dùng)</option>
 <option value="low">Nhẹ</option>
 </select>
 </div>
@@ -168,10 +167,18 @@ const LOGO_STORAGE_KEY = "timemark_saved_logo_v8_3";
 const WEEKDAYS = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
 const DEFAULT_PRESETS = [
   {
+    name: "Tư vấn kỹ thuật",
+    title: "Chiến dịch tư vấn kỹ thuật",
+    place: "Tràm Chim, Đồng Tháp",
+    titleWeight: "700", detailWeight: "600", logoStyle: "full", shadowStrength: "medium",
+    showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true,
+    x: 3, y: 72, scale: 100
+  },
+  {
     name: "Mẫu thuốc dọc",
     title: "Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108",
     place: "Bê Tông, Mỹ Hiệp, Đồng Tháp",
-    titleWeight: "700", detailWeight: "600", logoStyle: "full", shadowStrength: "high",
+    titleWeight: "700", detailWeight: "600", logoStyle: "full", shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true,
     x: 3, y: 72, scale: 100
   },
@@ -179,17 +186,9 @@ const DEFAULT_PRESETS = [
     name: "Tọa đàm Zoom CAT",
     title: "Tọa đàm Zoom meeting_CAT",
     place: "48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp",
-    titleWeight: "700", detailWeight: "700", logoStyle: "full", shadowStrength: "high",
+    titleWeight: "700", detailWeight: "700", logoStyle: "full", shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true,
     x: 3, y: 66, scale: 100
-  },
-  {
-    name: "TVBH Tăng Cường",
-    title: "TVBH Tăng Cường",
-    place: "Bình Hàng Trung, Đồng Tháp",
-    titleWeight: "700", detailWeight: "600", logoStyle: "compact", shadowStrength: "high",
-    showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true,
-    x: 3, y: 74, scale: 100
   }
 ];
 
@@ -209,7 +208,7 @@ const state = {
 };
 
 function setStatus(msg){ $("statusText").textContent = msg || ""; }
-function isPortrait(){ return state.img && state.img.naturalHeight > state.img.naturalWidth; }
+function isPortrait(){ return state.img && state.img.naturalHeight >= state.img.naturalWidth; }
 
 function updateOrientationBadge(){
   if(!state.img){ $("orientBadge").textContent = "Chưa tải"; return; }
@@ -285,17 +284,14 @@ function applyPreset(p){
   $("titleWeight").value = p.titleWeight || "700";
   $("detailWeight").value = p.detailWeight || "600";
   $("logoStyle").value = p.logoStyle || "full";
-  $("shadowStrength").value = p.shadowStrength || "high";
+  $("shadowStrength").value = p.shadowStrength || "medium";
   $("showLogo").checked = p.showLogo !== false;
   $("showTitle").checked = p.showTitle !== false;
   $("showTime").checked = p.showTime !== false;
   $("showPlace").checked = p.showPlace !== false;
   $("showBar").checked = p.showBar !== false;
-  $("rx").value = p.x != null ? p.x : 3;
-  $("ry").value = p.y != null ? p.y : 72;
   $("rs").value = p.scale != null ? p.scale : 100;
-  state.pos = { x: (+$("rx").value)/100, y: (+$("ry").value)/100 };
-  state.scale = (+$("rs").value)/100;
+  state.scale = (+$("rs").value) / 100;
   syncRangeLabels();
   renderPresetBar();
   render(false);
@@ -384,6 +380,14 @@ function roundRect(c,x,y,w,h,r){
   c.closePath();
 }
 
+function computeAutoMargins(w, h){
+  const portrait = h >= w;
+  return {
+    marginX: portrait ? Math.round(w * 0.032) : Math.round(w * 0.025),
+    marginY: portrait ? Math.round(h * 0.028) : Math.round(h * 0.045)
+  };
+}
+
 function render(forExport){
   if(!state.img) return;
   rebuildCleanBase();
@@ -394,54 +398,66 @@ function render(forExport){
     ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#ef4444"; ctx.drawImage(maskCv,0,0); ctx.restore();
   }
 
-  const portrait = isPortrait() && $("autoPortrait").checked;
-  const refDim = portrait ? Math.min(cv.width, cv.height) * 1.56 : Math.max(cv.width, cv.height);
-  const base = refDim * 0.001 * state.scale;
+  const w = cv.width;
+  const h = cv.height;
+  const portrait = isPortrait();
+  const autoMargin = $("autoMargin").checked;
+  const { marginX, marginY } = computeAutoMargins(w, h);
 
-  const x = state.pos.x * cv.width;
-  const maxBlockW = Math.max(120, cv.width - x - cv.width * 0.03);
-  let y = state.pos.y * cv.height;
+  const refDim = portrait ? Math.min(w, h) * 1.56 : Math.max(w, h) * 0.92;
+  const base = refDim * 0.001 * state.scale;
 
   const isCompactLogo = $("logoStyle").value === "compact";
   const logoW = (isCompactLogo ? 114 : 124) * base;
   const logoH = (isCompactLogo ? 52 : 70) * base;
   const titleSize = 30 * base;
-  const detailSize = 24.5 * base;
-  const barW = Math.max(3.5, 4 * base);
-  const barGap = 12 * base;
+  const detailSize = 27.5 * base;
+  const barW = Math.max(3.5, 4.2 * base);
+  const barGap = 13 * base;
   const font = '"Roboto",system-ui,-apple-system,sans-serif';
 
   const titleW = $("titleWeight").value;
   const detailW = $("detailWeight").value;
 
+  const x = autoMargin && !state.manualPos ? marginX : (state.pos.x * w);
+  const maxBlockW = Math.max(140, w - x - marginX);
+
   const titleLines = $("showTitle").checked ? wrapLines($("titleInput").value, maxBlockW, titleW + " " + titleSize + "px " + font) : [];
-  const detailMaxW = Math.max(60, maxBlockW - ($("showBar").checked ? barW + barGap : 0));
+  const detailMaxW = Math.max(80, maxBlockW - ($("showBar").checked ? barW + barGap : 0));
   const timeLines = $("showTime").checked ? wrapLines($("timeInput").value, detailMaxW, detailW + " " + detailSize + "px " + font) : [];
   const placeLines = $("showPlace").checked ? wrapLines($("placeInput").value, detailMaxW, detailW + " " + detailSize + "px " + font) : [];
   const detailLines = timeLines.concat(placeLines);
 
   const lineHTitle = titleSize * 1.34;
-  const lineHDetail = detailSize * 1.44;
+  const lineHDetail = detailSize * 1.56;
   const gapLogoTitle = 16 * base;
-  const gapTitleDetail = 15 * base;
+  const gapTitleDetail = 24 * base;
 
   const totalEstH =
     ($("showLogo").checked ? logoH + gapLogoTitle : 0) +
     (titleLines.length ? titleLines.length * lineHTitle + gapTitleDetail : 0) +
     detailLines.length * lineHDetail;
 
-  if(portrait && !state.manualPos && y + totalEstH > cv.height * 0.96){
-    y = Math.max(cv.height * 0.04, cv.height * 0.96 - totalEstH);
+  let y;
+  if(autoMargin && !state.manualPos){
+    y = Math.max(marginY, h - marginY - totalEstH);
+    state.pos.x = x / w;
+    state.pos.y = y / h;
+    $("rx").value = Math.round(state.pos.x * 100);
+    $("ry").value = Math.round(state.pos.y * 100);
+    syncRangeLabels();
+  } else {
+    y = state.pos.y * h;
   }
 
-  // Dải chuyển tối nhẹ sát đáy để cân bằng độ đậm/nhạt trên nền sáng
-  const scrimTop = Math.max(0, Math.min(cv.height * 0.62, y - 36 * base));
-  const grad = ctx.createLinearGradient(0, scrimTop, 0, cv.height);
+  // Lớp chuyển tối nhẹ vừa phải để giữ độ "trong" giống ảnh gốc
+  const scrimTop = Math.max(0, Math.min(h * 0.65, y - 40 * base));
+  const grad = ctx.createLinearGradient(0, scrimTop, 0, h);
   grad.addColorStop(0, "rgba(15, 23, 42, 0)");
-  grad.addColorStop(0.55, "rgba(15, 23, 42, 0.28)");
-  grad.addColorStop(1, "rgba(15, 23, 42, 0.52)");
+  grad.addColorStop(0.6, "rgba(15, 23, 42, 0.16)");
+  grad.addColorStop(1, "rgba(15, 23, 42, 0.34)");
   ctx.fillStyle = grad;
-  ctx.fillRect(0, scrimTop, cv.width, cv.height - scrimTop);
+  ctx.fillRect(0, scrimTop, w, h - scrimTop);
 
   const startY = y;
   let maxW = logoW;
@@ -449,8 +465,8 @@ function render(forExport){
   if($("showLogo").checked){
     ctx.save();
     ctx.fillStyle = "#ffffff";
-    ctx.shadowColor = "rgba(0,0,0,0.22)";
-    ctx.shadowBlur = 8 * base;
+    ctx.shadowColor = "rgba(0,0,0,0.18)";
+    ctx.shadowBlur = 7 * base;
     ctx.shadowOffsetY = 2 * base;
     roundRect(ctx, x, y, logoW, logoH, 10 * base);
     ctx.fill();
@@ -487,11 +503,11 @@ function render(forExport){
   }
 
   const sh = $("shadowStrength").value;
-  const shA = sh === "high" ? 0.65 : (sh === "medium" ? 0.48 : 0.30);
+  const shA = sh === "high" ? 0.65 : (sh === "medium" ? 0.42 : 0.25);
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   ctx.shadowColor = "rgba(0,0,0," + shA + ")";
-  ctx.shadowBlur = sh === "high" ? Math.max(4, 5.5 * base) : Math.max(2, 3 * base);
+  ctx.shadowBlur = sh === "high" ? Math.max(4, 5 * base) : Math.max(2, 3 * base);
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = Math.max(1, 1.5 * base);
 
@@ -509,8 +525,8 @@ function render(forExport){
     const barOffset = $("showBar").checked ? barW + barGap : 0;
     if($("showBar").checked){
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.35)";
-      ctx.shadowBlur = 3 * base;
+      ctx.shadowColor = "rgba(0,0,0,0.28)";
+      ctx.shadowBlur = 2.5 * base;
       ctx.fillStyle = "#facc15";
       ctx.fillRect(x, y + detailSize * 0.16, barW, detailLines.length * lineHDetail - detailSize * 0.34);
       ctx.restore();
@@ -530,7 +546,7 @@ function render(forExport){
     const b = state.bounds;
     ctx.save();
     ctx.strokeStyle = "#facc15";
-    ctx.lineWidth = Math.max(2, cv.width * 0.002);
+    ctx.lineWidth = Math.max(2, w * 0.002);
     ctx.setLineDash([8,6]);
     ctx.strokeRect(b.x, b.y, b.w, b.h);
     ctx.restore();
@@ -589,8 +605,7 @@ function loadImg(file, kind){
       cv.height = maskCv.height = im.naturalHeight;
       maskCtx.clearRect(0,0,cv.width,cv.height);
       updateOrientationBadge();
-      if(isPortrait()){ state.pos.y = 0.72; $("ry").value = 72; syncRangeLabels(); }
-      setStatus("Đã tải xong");
+      setStatus("Đã tải & tự căn lề");
     } else {
       state.logo = im;
       saveLogoToStorage(im);
@@ -607,6 +622,13 @@ $("btnClearLogo").onclick = () => {
   try { localStorage.removeItem(LOGO_STORAGE_KEY); } catch(e) {}
   state.logo = null; $("logoInput").value = "";
   updateLogoUI(false); setStatus("Đã xóa logo đã lưu"); render(false);
+};
+
+$("btnAutoAlign").onclick = () => {
+  state.manualPos = false;
+  $("autoMargin").checked = true;
+  render(false);
+  setStatus("Đã căn lề tự động");
 };
 
 $("fileInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main"); };
@@ -642,7 +664,7 @@ $("btnDelPreset").onclick = () => {
 
 $("btnExportJson").onclick = () => {
   const blob = new Blob([JSON.stringify(presets, null, 2)], { type: "application/json" });
-  const a = document.createElement("a"); a.download = "timemark_presets_v8_3.json"; a.href = URL.createObjectURL(blob); a.click();
+  const a = document.createElement("a"); a.download = "timemark_presets_v8_4.json"; a.href = URL.createObjectURL(blob); a.click();
 };
 $("btnImportJson").onclick = () => $("jsonInput").click();
 $("jsonInput").onchange = e => {
@@ -662,13 +684,13 @@ $("datePicker").oninput = () => { if(!state.manualTime) $("timeInput").value = f
 $("timeInput").oninput = () => { state.manualTime = true; render(false); };
 $("btnAutoDate").onclick = () => { state.manualTime = false; $("timeInput").value = fmtDate($("datePicker").value); render(false); };
 
-["showLogo","showTitle","showTime","showPlace","showBar","showGuide","autoPortrait","titleInput","placeInput","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id => {
+["showLogo","showTitle","showTime","showPlace","showBar","showGuide","autoMargin","titleInput","placeInput","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id => {
   $(id).addEventListener("input", () => render(false));
 });
 
 ["rx","ry","rs"].forEach(id => {
   $(id).addEventListener("input", () => {
-    state.manualPos = true;
+    if(id !== "rs") state.manualPos = true;
     state.pos.x = +$("rx").value/100; state.pos.y = +$("ry").value/100;
     state.scale = +$("rs").value/100;
     syncRangeLabels();
@@ -679,7 +701,7 @@ $("btnAutoDate").onclick = () => { state.manualTime = false; $("timeInput").valu
 $("btnExport").onclick = () => {
   if(!state.img) return;
   render(true);
-  const a = document.createElement("a"); a.download = "timemark_v8_3.jpg"; a.href = cv.toDataURL("image/jpeg", 0.94); a.click();
+  const a = document.createElement("a"); a.download = "timemark_v8_4.jpg"; a.href = cv.toDataURL("image/jpeg", 0.94); a.click();
   render(false);
 };
 
