@@ -46,6 +46,9 @@
 .presets { gap: 6px; }
 .preset-btn { white-space: normal; text-align: left; }
 input[type="file"] { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.grid-2 { grid-template-columns: minmax(0, 1fr) !important; }
+.grid-2 > * { min-width: 0 !important; max-width: 100% !important; }
+.grid-2 input[type="file"] { width: 100% !important; max-width: 100% !important; }
   </style>
 </head>
 <body>
