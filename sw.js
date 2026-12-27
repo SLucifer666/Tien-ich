@@ -1,4 +1,4 @@
-const CACHE_NAME = "timemark-v8-3-cache-v26";
+const CACHE_NAME = "timemark-v8-3-cache-v27";
 const ASSETS = [
   "./",
   "./index.html",
