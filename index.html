@@ -43,6 +43,7 @@ button.active { outline:2px solid var(--accent); }
 .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#0b1220; border:1px solid var(--border); color:var(--accent); margin-left:6px; }
 .logo-status { font-size:11px; color:#38bdf8; margin-top:4px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
 .btn-sm { padding:4px 8px; font-size:11px; border-radius:6px; }
+.source-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .app, .app * { max-width: 100%; box-sizing: border-box; }
 </style>
 </head>
@@ -67,7 +68,16 @@ button.active { outline:2px solid var(--accent); }
 </div>
 
 <div class="grid-2">
-<div><label>Ảnh gốc</label><input id="fileInput" type="file" accept="image/*" /></div>
+<div>
+<label>Ảnh gốc</label>
+<div class="source-btns">
+<button id="btnCamera" type="button">Máy ảnh</button>
+<button id="btnGallery" type="button">Bộ sưu tập</button>
+</div>
+<input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+<input id="galleryInput" type="file" accept="image/*" style="display:none;" />
+<div class="logo-status"><span id="photoName">Chưa chọn ảnh gốc</span></div>
+</div>
 <div>
 <label>Logo PNG (tự nhớ sau khi nạp)</label>
 <input id="logoInput" type="file" accept="image/*" />
@@ -150,7 +160,7 @@ button.active { outline:2px solid var(--accent); }
 </div>
 </div>
 
-<div class="range"><span>Viền logo</span><input id="logoOutline" type="range" min="0" max="12" value="3.5" step="0.5" /><span id="vOutline">3.5</span></div>
+<div class="range"><span>Viền logo</span><input id="logoOutline" type="range" min="0" max="12" value="5.5" step="0.5" /><span id="vOutline">5.5</span></div>
 <div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
 <div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
 <div class="range"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
@@ -174,7 +184,7 @@ const DEFAULT_PRESETS = [
     name: "Tư vấn kỹ thuật",
     title: "Chiến dịch tư vấn kỹ thuật",
     place: "2a ĐT844, Tràm Chim, Đồng Tháp",
-    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 3.5, shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 5.5, shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 72, scale: 100
@@ -183,7 +193,7 @@ const DEFAULT_PRESETS = [
     name: "Mẫu thuốc dọc",
     title: "Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108",
     place: "Bê Tông, Mỹ Hiệp, Đồng Tháp",
-    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 3.5, shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 5.5, shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 72, scale: 100
@@ -192,7 +202,7 @@ const DEFAULT_PRESETS = [
     name: "Tọa đàm Zoom CAT",
     title: "Tọa đàm Zoom meeting_CAT",
     place: "48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp",
-    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 3.5, shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "400", logoStyle: "borderless", logoOutline: 5.5, shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 66, scale: 100
@@ -291,7 +301,7 @@ function applyPreset(p){
   $("titleWeight").value = p.titleWeight || "700";
   $("detailWeight").value = p.detailWeight || "400";
   $("logoStyle").value = p.logoStyle || "borderless";
-  $("logoOutline").value = p.logoOutline != null ? p.logoOutline : 3.5;
+  $("logoOutline").value = p.logoOutline != null ? p.logoOutline : 5.5;
   $("shadowStrength").value = p.shadowStrength || "medium";
   $("showLogo").checked = p.showLogo !== false;
   $("showTitle").checked = p.showTitle !== false;
@@ -392,7 +402,6 @@ function roundRect(c,x,y,w,h,r){
   c.closePath();
 }
 
-// Viền trắng mịn ôm sát biên alpha của logo PNG (tránh răng cưa / phình thô)
 function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
   if(outlinePx > 0.2){
     const pad = Math.ceil(outlinePx * 3 + 6 * base);
@@ -419,8 +428,8 @@ function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
 
     if(typeof actx.filter === "string"){
       actx.save();
-      actx.filter = "blur(" + Math.max(1, outlinePx * 0.65) + "px)";
-      for(let i = 0; i < 3; i++){
+      actx.filter = "blur(" + Math.max(1.6, outlinePx * 0.85) + "px)";
+      for(let i = 0; i < 4; i++){
         actx.drawImage(sCv, pad, pad);
       }
       actx.restore();
@@ -435,9 +444,9 @@ function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.shadowColor = "rgba(0,0,0,0.14)";
-    ctx.shadowBlur = 3 * base;
-    ctx.shadowOffsetY = 1 * base;
+    ctx.shadowColor = "rgba(0,0,0,0.16)";
+    ctx.shadowBlur = 3.5 * base;
+    ctx.shadowOffsetY = 1.2 * base;
     ctx.drawImage(alphaCv, x - pad, y - pad);
     ctx.restore();
   }
@@ -718,6 +727,7 @@ function loadImg(file, kind){
       cv.width = maskCv.width = im.naturalWidth;
       cv.height = maskCv.height = im.naturalHeight;
       maskCtx.clearRect(0,0,cv.width,cv.height);
+      $("photoName").textContent = file.name || "Đã chọn ảnh gốc";
       updateOrientationBadge();
       setStatus("Đã tải & tự căn lề");
     } else {
@@ -745,7 +755,10 @@ $("btnAutoAlign").onclick = () => {
   setStatus("Đã căn lề tự động");
 };
 
-$("fileInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main"); };
+$("btnCamera").onclick = () => $("cameraInput").click();
+$("btnGallery").onclick = () => $("galleryInput").click();
+$("cameraInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main"); };
+$("galleryInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main"); };
 $("logoInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "logo"); };
 $("toolDrag").onclick = () => { state.tool = "drag"; $("toolDrag").classList.add("active"); $("toolErase").classList.remove("active"); render(false); };
 $("toolErase").onclick = () => { state.tool = "erase"; $("toolErase").classList.add("active"); $("toolDrag").classList.remove("active"); render(false); };
