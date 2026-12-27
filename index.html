@@ -182,9 +182,7 @@ button.active { outline:2px solid var(--accent); }
   const WEEKDAYS = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
   const DEFAULT_PRESETS = [
     { name:"Tư vấn kỹ thuật", title:"Chiến dịch tư vấn kỹ thuật", place:"2a ĐT844, Tràm Chim, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:72, scale:100 },
-    { name:"Mẫu thuốc dọc", title:"Tặng thuốc mẫu Incipio 100DC
-Phạm Minh Cường
-0814532108", place:"Bê Tông, Mỹ Hiệp, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:72, scale:100 },
+    { name:"Mẫu thuốc dọc", title:"Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108", place:"Bê Tông, Mỹ Hiệp, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:72, scale:100 },
     { name:"Tọa đàm Zoom CAT", title:"Tọa đàm Zoom meeting_CAT", place:"48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:66, scale:100 }
   ];
 
@@ -297,8 +295,7 @@ Phạm Minh Cường
 
   function wrapLines(text, maxW, fontSpec){
     const out = []; ctx.save(); ctx.font = fontSpec;
-    for(const raw of String(text||"").split("
-")){
+    for(const raw of String(text||"").split("\n")){
       const t = raw.trim(); if(!t) continue;
       let cur = "";
       for(const w of t.split(/\s+/)){
