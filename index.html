@@ -45,6 +45,8 @@ button.active { outline:2px solid var(--accent); }
 .btn-sm { padding:4px 8px; font-size:11px; border-radius:6px; }
 .source-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .hint-mini { font-size:11px; color:var(--muted); margin-top:4px; }
+.place-row { display:flex; gap:6px; align-items:center; }
+.place-row button { flex:0 0 auto; padding:7px 10px; font-size:12px; }
 .app, .app * { max-width: 100%; box-sizing: border-box; }
 </style>
 </head>
@@ -78,7 +80,7 @@ button.active { outline:2px solid var(--accent); }
 <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
 <input id="galleryInput" type="file" accept="image/*" style="display:none;" />
 <div class="logo-status"><span id="photoName">Chưa chọn ảnh gốc</span></div>
-<div class="hint-mini">Trình duyệt Android có thể hiện danh sách file khi mở Bộ sưu tập; nếu cần xem ảnh lớn hãy đổi chế độ lưới/xem trong hộp chọn.</div>
+<div class="hint-mini">Chụp ảnh sẽ tự lấy GPS &amp; ngày chụp; bạn vẫn sửa lại ở các ô bên dưới bất cứ lúc nào.</div>
 </div>
 <div>
 <label>Logo PNG (tự nhớ sau khi nạp)</label>
@@ -117,7 +119,13 @@ button.active { outline:2px solid var(--accent); }
 <div><label>Ngày</label><input id="datePicker" type="date" value="2026-12-27" /></div>
 <div><label>Hiển thị thời gian</label><input id="timeInput" type="text" value="Chủ nhật, Th12 27, 2026" /></div>
 </div>
-<div class="row"><label>Vị trí</label><input id="placeInput" type="text" value="2a ĐT844, Tràm Chim, Đồng Tháp" /></div>
+<div class="row">
+<label>Vị trí</label>
+<div class="place-row">
+<input id="placeInput" type="text" value="2a ĐT844, Tràm Chim, Đồng Tháp" />
+<button id="btnGPS" type="button">Lấy GPS</button>
+</div>
+</div>
 
 <div class="grid-2">
 <div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
@@ -223,7 +231,7 @@ const state = {
   img: null, logo: null, tool: "drag",
   pos: { x: 0.03, y: 0.72 }, scale: 1,
   bounds: { x: 0, y: 0, w: 200, h: 120 },
-  drag: null, manualPos: false, manualTime: false, activePreset: ""
+  drag: null, manualPos: false, manualTime: false, manualPlace: false, activePreset: ""
 };
 
 function setStatus(msg){ $("statusText").textContent = msg || ""; }
@@ -299,7 +307,7 @@ function applyPreset(p){
   state.activePreset = p.name;
   state.manualPos = false;
   $("titleInput").value = p.title || "";
-  if(p.place != null) $("placeInput").value = p.place;
+  if(p.place != null && !state.manualPlace) $("placeInput").value = p.place;
   $("titleWeight").value = p.titleWeight || "700";
   $("detailWeight").value = p.detailWeight || "400";
   $("logoStyle").value = p.logoStyle || "borderless";
@@ -340,11 +348,64 @@ function syncRangeLabels(){
   $("vOutline").textContent = $("logoOutline").value;
 }
 
+function toLocalISO(dt){
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + d;
+}
+
 function fmtDate(iso){
   if(!iso) return "";
   const parts = iso.split("-").map(Number);
   const dt = new Date(parts[0], parts[1]-1, parts[2]);
   return isNaN(dt.getTime()) ? "" : (WEEKDAYS[dt.getDay()] + ", Th" + parts[1] + " " + parts[2] + ", " + parts[0]);
+}
+
+function applyPhotoDate(file, isCamera){
+  const dt = isCamera ? new Date() : new Date(file && file.lastModified ? file.lastModified : Date.now());
+  const iso = toLocalISO(dt);
+  $("datePicker").value = iso;
+  if(!state.manualTime){
+    $("timeInput").value = fmtDate(iso);
+  }
+}
+
+async function fetchGPSAddress(force){
+  if(!navigator.geolocation){
+    setStatus("Thiết bị không hỗ trợ GPS");
+    return;
+  }
+  if(!force && state.manualPlace) return;
+  setStatus("Đang lấy GPS...");
+  navigator.geolocation.getCurrentPosition(async pos => {
+    try {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&accept-language=vi";
+      const res = await fetch(url);
+      if(!res.ok) throw new Error("HTTP");
+      const data = await res.json();
+      const addr = data.address || {};
+      const parts = [
+        addr.house_number && addr.road ? (addr.house_number + " " + addr.road) : (addr.road || ""),
+        addr.suburb || addr.quarter || addr.village || addr.hamlet || "",
+        addr.city || addr.town || addr.county || "",
+        addr.state || ""
+      ].filter(Boolean);
+      const compact = parts.slice(0, 3).join(", ") || (data.display_name || "").split(",").slice(0, 3).join(",").trim();
+      if(compact && (force || !state.manualPlace)){
+        $("placeInput").value = compact;
+        state.manualPlace = false;
+        render(false);
+        setStatus("Đã cập nhật vị trí GPS");
+      }
+    } catch(e) {
+      setStatus("Không đổi được tên địa chỉ GPS (giữ ô cũ)");
+    }
+  }, () => {
+    setStatus("Chưa cấp quyền GPS (giữ ô cũ)");
+  }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
 }
 
 function wrapLines(text, maxWidth, fontSpec){
@@ -404,7 +465,6 @@ function roundRect(c,x,y,w,h,r){
   c.closePath();
 }
 
-// Viền trắng đặc, bo tròn gọn sát biên logo (giảm nhòe loang như 1000036631)
 function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
   if(outlinePx > 0.2){
     const pad = Math.ceil(outlinePx * 2.5 + 4 * base);
@@ -428,13 +488,11 @@ function drawLogoWithOutline(imgEl, x, y, dw, dh, outlinePx, base){
     octx.imageSmoothingEnabled = true;
     octx.imageSmoothingQuality = "high";
 
-    // Vẽ 24 hướng quanh biên với bán kính gọn để tạo viền đặc, không loang
     const steps = 24;
     for(let i = 0; i < steps; i++){
       const ang = (Math.PI * 2 * i) / steps;
       octx.drawImage(sCv, pad + Math.cos(ang) * outlinePx, pad + Math.sin(ang) * outlinePx);
     }
-    // Lớp giữa dày hơn để viền liền khối
     const innerSteps = 12;
     for(let i = 0; i < innerSteps; i++){
       const ang = (Math.PI * 2 * i) / innerSteps;
@@ -717,7 +775,7 @@ cv.addEventListener("pointermove", e => {
 });
 cv.addEventListener("pointerup", () => { state.drag = null; });
 
-function loadImg(file, kind){
+function loadImg(file, kind, isCamera){
   setStatus("Đang tải ảnh...");
   const url = URL.createObjectURL(file);
   const im = new Image();
@@ -728,9 +786,14 @@ function loadImg(file, kind){
       cv.width = maskCv.width = im.naturalWidth;
       cv.height = maskCv.height = im.naturalHeight;
       maskCtx.clearRect(0,0,cv.width,cv.height);
-      $("photoName").textContent = file.name || "Đã chọn ảnh gốc";
+      $("photoName").textContent = file.name || (isCamera ? "Ảnh vừa chụp" : "Đã chọn ảnh gốc");
       updateOrientationBadge();
-      setStatus("Đã tải & tự căn lề");
+      applyPhotoDate(file, !!isCamera);
+      if(isCamera){
+        fetchGPSAddress(false);
+      } else {
+        setStatus("Đã tải & cập nhật ngày chụp");
+      }
     } else {
       state.logo = im;
       saveLogoToStorage(im);
@@ -756,11 +819,12 @@ $("btnAutoAlign").onclick = () => {
   setStatus("Đã căn lề tự động");
 };
 
+$("btnGPS").onclick = () => fetchGPSAddress(true);
 $("btnCamera").onclick = () => $("cameraInput").click();
 $("btnGallery").onclick = () => $("galleryInput").click();
-$("cameraInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main"); };
-$("galleryInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main"); };
-$("logoInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "logo"); };
+$("cameraInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main", true); };
+$("galleryInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "main", false); };
+$("logoInput").onchange = e => { if(e.target.files && e.target.files[0]) loadImg(e.target.files[0], "logo", false); };
 $("toolDrag").onclick = () => { state.tool = "drag"; $("toolDrag").classList.add("active"); $("toolErase").classList.remove("active"); render(false); };
 $("toolErase").onclick = () => { state.tool = "erase"; $("toolErase").classList.add("active"); $("toolDrag").classList.remove("active"); render(false); };
 $("toolClearMask").onclick = () => { maskCtx.clearRect(0,0,maskCv.width,maskCv.height); render(false); };
@@ -811,9 +875,10 @@ $("jsonInput").onchange = e => {
 $("brushSize").oninput = () => { $("vBrush").textContent = $("brushSize").value; };
 $("datePicker").oninput = () => { if(!state.manualTime) $("timeInput").value = fmtDate($("datePicker").value); render(false); };
 $("timeInput").oninput = () => { state.manualTime = true; render(false); };
+$("placeInput").oninput = () => { state.manualPlace = true; render(false); };
 $("btnAutoDate").onclick = () => { state.manualTime = false; $("timeInput").value = fmtDate($("datePicker").value); render(false); };
 
-["showLogo","showTitle","showTime","showPlace","showBar","showGuide","showRightMark","autoMargin","titleInput","placeInput","rightLine1","rightLine2","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id => {
+["showLogo","showTitle","showTime","showPlace","showBar","showGuide","showRightMark","autoMargin","titleInput","rightLine1","rightLine2","titleWeight","detailWeight","logoStyle","shadowStrength"].forEach(id => {
   $(id).addEventListener("input", () => render(false));
 });
 
@@ -833,30 +898,4 @@ $("btnExport").onclick = () => {
   if(!state.img) return;
   render(true);
   const a = document.createElement("a"); a.download = "timemark_v8_5.jpg"; a.href = cv.toDataURL("image/jpeg", 0.94); a.click();
-  render(false);
-};
-
-syncRangeLabels();
-renderPresetBar();
-loadSavedLogo();
-const c = document.createElement("canvas");
-c.width = 900; c.height = 1200;
-const g = c.getContext("2d");
-g.fillStyle = "#334155"; g.fillRect(0,0,900,1200);
-const im = new Image();
-im.onload = () => {
-  state.img = im;
-  cv.width = maskCv.width = 900;
-  cv.height = maskCv.height = 1200;
-  updateOrientationBadge();
-  applyPreset(presets[0]);
-};
-im.src = c.toDataURL("image/jpeg", 0.85);
-</script>
-<script>
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js");
-}
-</script>
-</body>
-</html>
+  render
