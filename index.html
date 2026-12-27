@@ -124,9 +124,9 @@ button.active { outline:2px solid var(--accent); }
 <div>
 <label for="detailWeight">Độ đậm Thời gian / Vị trí</label>
 <select id="detailWeight">
-<option value="700">Đậm (700)</option>
-<option value="600" selected>Bán đậm (600)</option>
-<option value="500">Vừa (500)</option>
+<option value="600">Bán đậm (600)</option>
+<option value="500" selected>Mảnh vừa (500)</option>
+<option value="400">Mảnh (400)</option>
 </select>
 </div>
 </div>
@@ -173,7 +173,7 @@ const DEFAULT_PRESETS = [
     name: "Tư vấn kỹ thuật",
     title: "Chiến dịch tư vấn kỹ thuật",
     place: "2a ĐT844, Tràm Chim, Đồng Tháp",
-    titleWeight: "700", detailWeight: "600", logoStyle: "borderless", shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "500", logoStyle: "borderless", shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 72, scale: 100
@@ -182,7 +182,7 @@ const DEFAULT_PRESETS = [
     name: "Mẫu thuốc dọc",
     title: "Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108",
     place: "Bê Tông, Mỹ Hiệp, Đồng Tháp",
-    titleWeight: "700", detailWeight: "600", logoStyle: "borderless", shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "500", logoStyle: "borderless", shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 72, scale: 100
@@ -191,7 +191,7 @@ const DEFAULT_PRESETS = [
     name: "Tọa đàm Zoom CAT",
     title: "Tọa đàm Zoom meeting_CAT",
     place: "48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp",
-    titleWeight: "700", detailWeight: "700", logoStyle: "full", shadowStrength: "medium",
+    titleWeight: "700", detailWeight: "600", logoStyle: "borderless", shadowStrength: "medium",
     showLogo: true, showTitle: true, showTime: true, showPlace: true, showBar: true, showRightMark: true,
     rightLine1: "Timemark", rightLine2: "Máy ảnh",
     x: 3, y: 66, scale: 100
@@ -288,7 +288,7 @@ function applyPreset(p){
   $("titleInput").value = p.title || "";
   if(p.place != null) $("placeInput").value = p.place;
   $("titleWeight").value = p.titleWeight || "700";
-  $("detailWeight").value = p.detailWeight || "600";
+  $("detailWeight").value = p.detailWeight || "500";
   $("logoStyle").value = p.logoStyle || "borderless";
   $("shadowStrength").value = p.shadowStrength || "medium";
   $("showLogo").checked = p.showLogo !== false;
@@ -393,7 +393,7 @@ function computeAutoMargins(w, h){
   const portrait = h >= w;
   return {
     marginX: portrait ? Math.round(w * 0.032) : Math.round(w * 0.025),
-    marginY: portrait ? Math.round(h * 0.028) : Math.round(h * 0.045)
+    marginY: portrait ? Math.round(h * 0.026) : Math.round(h * 0.042)
   };
 }
 
@@ -412,11 +412,12 @@ function render(forExport){
   const portrait = isPortrait();
   const autoMargin = $("autoMargin").checked;
   const { marginX, marginY } = computeAutoMargins(w, h);
+  const bottomEdgeY = h - marginY;
 
   const refDim = portrait ? Math.min(w, h) * 1.56 : Math.max(w, h) * 0.92;
   const base = refDim * 0.001 * state.scale;
 
-  const logoStyle = $("logoStyle").value;
+  const logoStyle = $("logoStyle").value || "borderless";
   const isCompactLogo = logoStyle === "compact";
   const isBorderlessLogo = logoStyle === "borderless";
   const logoW = (isCompactLogo ? 114 : (isBorderlessLogo ? 168 : 124)) * base;
@@ -451,21 +452,21 @@ function render(forExport){
 
   let y;
   if(autoMargin && !state.manualPos){
-    y = Math.max(marginY, h - marginY - totalEstH);
+    y = Math.max(marginY, bottomEdgeY - totalEstH);
     state.pos.x = x / w;
     state.pos.y = y / h;
     $("rx").value = Math.round(state.pos.x * 100);
     $("ry").value = Math.round(state.pos.y * 100);
     syncRangeLabels();
   } else {
-    y = state.pos.y * h;
+    y = Math.min(bottomEdgeY - Math.min(totalEstH, h * 0.4), state.pos.y * h);
   }
 
   const scrimTop = Math.max(0, Math.min(h * 0.65, y - 40 * base));
   const grad = ctx.createLinearGradient(0, scrimTop, 0, h);
   grad.addColorStop(0, "rgba(15, 23, 42, 0)");
-  grad.addColorStop(0.6, "rgba(15, 23, 42, 0.16)");
-  grad.addColorStop(1, "rgba(15, 23, 42, 0.34)");
+  grad.addColorStop(0.6, "rgba(15, 23, 42, 0.14)");
+  grad.addColorStop(1, "rgba(15, 23, 42, 0.30)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, scrimTop, w, h - scrimTop);
 
@@ -476,8 +477,8 @@ function render(forExport){
     if(isBorderlessLogo){
       if(state.logo){
         ctx.save();
-        ctx.shadowColor = "rgba(0,0,0,0.45)";
-        ctx.shadowBlur = 6 * base;
+        ctx.shadowColor = "rgba(0,0,0,0.42)";
+        ctx.shadowBlur = 5 * base;
         ctx.shadowOffsetY = 2 * base;
         const r = Math.min(logoW / state.logo.naturalWidth, logoH / state.logo.naturalHeight);
         const dw = state.logo.naturalWidth * r;
@@ -493,8 +494,8 @@ function render(forExport){
         ctx.lineWidth = Math.max(4, 6.5 * base);
         ctx.strokeStyle = "#ffffff";
         ctx.strokeText("syngenta", x + 2 * base, y + logoH * 0.54);
-        ctx.shadowColor = "rgba(0,0,0,0.35)";
-        ctx.shadowBlur = 5 * base;
+        ctx.shadowColor = "rgba(0,0,0,0.32)";
+        ctx.shadowBlur = 4 * base;
         ctx.shadowOffsetY = 2 * base;
         ctx.fillStyle = "#003087";
         ctx.fillText("syngenta", x + 2 * base, y + logoH * 0.54);
@@ -542,13 +543,13 @@ function render(forExport){
   }
 
   const sh = $("shadowStrength").value;
-  const shA = sh === "high" ? 0.65 : (sh === "medium" ? 0.42 : 0.25);
+  const shA = sh === "high" ? 0.58 : (sh === "medium" ? 0.34 : 0.20);
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   ctx.shadowColor = "rgba(0,0,0," + shA + ")";
-  ctx.shadowBlur = sh === "high" ? Math.max(4, 5 * base) : Math.max(2, 3 * base);
+  ctx.shadowBlur = sh === "high" ? Math.max(3.5, 4.5 * base) : Math.max(1.5, 2.2 * base);
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.max(1, 1.5 * base);
+  ctx.shadowOffsetY = Math.max(1, 1.2 * base);
 
   if(titleLines.length){
     ctx.fillStyle = "#f8fafc";
@@ -564,8 +565,8 @@ function render(forExport){
     const barOffset = $("showBar").checked ? barW + barGap : 0;
     if($("showBar").checked){
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.28)";
-      ctx.shadowBlur = 2.5 * base;
+      ctx.shadowColor = "rgba(0,0,0,0.25)";
+      ctx.shadowBlur = 2 * base;
       ctx.fillStyle = "#facc15";
       ctx.fillRect(x, y + detailSize * 0.16, barW, detailLines.length * lineHDetail - detailSize * 0.34);
       ctx.restore();
@@ -579,31 +580,30 @@ function render(forExport){
     y += detailLines.length * lineHDetail;
   }
 
-  // Vẽ chữ góc dưới bên phải (Timemark / Máy ảnh) tự căn viền chuẩn theo ảnh gốc
+  // Chữ góc dưới bên phải căn đều cả viền phải lẫn viền đáy theo marginX / marginY
   if($("showRightMark").checked){
     const r1 = ($("rightLine1").value || "").trim();
     const r2 = ($("rightLine2").value || "").trim();
     if(r1 || r2){
-      const rSize1 = 23 * base;
-      const rSize2 = 19.5 * base;
-      const rLineGap = 6 * base;
+      const rSize1 = 22.5 * base;
+      const rSize2 = 19 * base;
+      const rLineGap = 5 * base;
       const rx = w - marginX;
-      const bottomY = h - marginY;
       ctx.save();
       ctx.textAlign = "right";
       ctx.textBaseline = "bottom";
       ctx.fillStyle = "#f8fafc";
       ctx.shadowColor = "rgba(0,0,0," + shA + ")";
-      ctx.shadowBlur = Math.max(3, 4.5 * base);
+      ctx.shadowBlur = Math.max(2, 3 * base);
       ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = Math.max(1, 1.5 * base);
+      ctx.shadowOffsetY = Math.max(1, 1.2 * base);
       if(r2){
-        ctx.font = "600 " + rSize2 + "px " + font;
-        ctx.fillText(r2, rx, bottomY);
+        ctx.font = "500 " + rSize2 + "px " + font;
+        ctx.fillText(r2, rx, bottomEdgeY);
       }
       if(r1){
-        ctx.font = "700 " + rSize1 + "px " + font;
-        ctx.fillText(r1, rx, r2 ? (bottomY - rSize2 - rLineGap) : bottomY);
+        ctx.font = "600 " + rSize1 + "px " + font;
+        ctx.fillText(r1, rx, r2 ? (bottomEdgeY - rSize2 - rLineGap) : bottomEdgeY);
       }
       ctx.restore();
     }
