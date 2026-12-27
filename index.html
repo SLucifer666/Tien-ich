@@ -70,7 +70,7 @@ button.active { outline:2px solid var(--accent); }
         <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
         <input id="galleryInput" type="file" accept="image/*" style="display:none;" />
         <div class="logo-status"><span id="photoName">Chưa chọn ảnh gốc</span></div>
-        <div class="hint-mini">Chụp ảnh tự cập nhật GPS &amp; ngày chụp; bạn vẫn sửa lại ở các ô bên dưới bất cứ lúc nào.</div>
+        <div class="hint-mini">Chụp ảnh tự lấy GPS vị trí hiện tại &amp; ngày chụp; bạn vẫn sửa lại ở các ô bên dưới bất cứ lúc nào.</div>
       </div>
       <div>
         <label>Logo PNG (tự nhớ sau khi nạp)</label>
@@ -182,7 +182,9 @@ button.active { outline:2px solid var(--accent); }
   const WEEKDAYS = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
   const DEFAULT_PRESETS = [
     { name:"Tư vấn kỹ thuật", title:"Chiến dịch tư vấn kỹ thuật", place:"2a ĐT844, Tràm Chim, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:72, scale:100 },
-    { name:"Mẫu thuốc dọc", title:"Tặng thuốc mẫu Incipio 100DC\nPhạm Minh Cường\n0814532108", place:"Bê Tông, Mỹ Hiệp, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:72, scale:100 },
+    { name:"Mẫu thuốc dọc", title:"Tặng thuốc mẫu Incipio 100DC
+Phạm Minh Cường
+0814532108", place:"Bê Tông, Mỹ Hiệp, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:72, scale:100 },
     { name:"Tọa đàm Zoom CAT", title:"Tọa đàm Zoom meeting_CAT", place:"48 Nguyễn Văn Đừng, Mỹ Thọ, Đồng Tháp", titleWeight:"700", detailWeight:"400", logoStyle:"borderless", logoOutline:5.5, shadowStrength:"medium", showLogo:true, showTitle:true, showTime:true, showPlace:true, showBar:true, showRightMark:true, rightLine1:"Timemark", rightLine2:"Máy ảnh", x:3, y:66, scale:100 }
   ];
 
@@ -258,26 +260,45 @@ button.active { outline:2px solid var(--accent); }
     if(!state.manualTime) $("timeInput").value = fmtDate(iso);
   }
 
+  function formatVNAddress(addr, displayName){
+    if(!addr) return (displayName || "").split(",").slice(0, 3).map(s => s.trim()).filter(Boolean).join(", ");
+    const road = addr.house_number && addr.road ? (addr.house_number + " " + addr.road) : (addr.road || "");
+    const ward = addr.suburb || addr.quarter || addr.village || addr.hamlet || addr.town || "";
+    const province = addr.state || addr.province || addr.city || addr.county || "";
+    const raw = [road, ward, province].map(s => String(s || "").trim()).filter(Boolean);
+    const dedup = [];
+    const norm = s => s.toLowerCase().replace(/^(tỉnh|thành phố|tp\.?|xã|phường|thị trấn)\s+/i, "").trim();
+    for(const item of raw){
+      if(!dedup.some(x => norm(x) === norm(item))) dedup.push(item);
+    }
+    return dedup.join(", ") || (displayName || "").trim();
+  }
+
   function fetchGPSAddress(force){
     if(!navigator.geolocation){ setStatus("Thiết bị không hỗ trợ GPS"); return; }
     if(!force && state.manualPlace) return;
-    setStatus("Đang lấy GPS...");
+    setStatus("Đang lấy GPS vị trí hiện tại...");
     navigator.geolocation.getCurrentPosition(async pos => {
       try {
         const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(pos.coords.latitude) + "&lon=" + encodeURIComponent(pos.coords.longitude) + "&accept-language=vi";
         const res = await fetch(url);
         if(!res.ok) throw new Error("HTTP");
-        const data = await res.json(), a = data.address || {};
-        const parts = [a.house_number && a.road ? (a.house_number+" "+a.road) : (a.road||""), a.suburb||a.quarter||a.village||a.hamlet||"", a.city||a.town||a.county||a.state||""].filter(Boolean);
-        const text = parts.slice(0,3).join(", ") || (data.display_name||"").split(",").slice(0,3).join(",").trim();
-        if(text && (force || !state.manualPlace)){ $("placeInput").value = text; state.manualPlace = false; render(false); setStatus("Đã cập nhật vị trí GPS"); }
+        const data = await res.json();
+        const text = formatVNAddress(data.address, data.display_name);
+        if(text && (force || !state.manualPlace)){
+          $("placeInput").value = text;
+          state.manualPlace = false;
+          render(false);
+          setStatus("Đã cập nhật vị trí GPS hiện tại");
+        }
       } catch(e){ setStatus("Không đổi được địa chỉ GPS (giữ ô cũ)"); }
     }, () => setStatus("Chưa cấp quyền GPS (giữ ô cũ)"), { enableHighAccuracy:true, timeout:8000, maximumAge:30000 });
   }
 
   function wrapLines(text, maxW, fontSpec){
     const out = []; ctx.save(); ctx.font = fontSpec;
-    for(const raw of String(text||"").split("\n")){
+    for(const raw of String(text||"").split("
+")){
       const t = raw.trim(); if(!t) continue;
       let cur = "";
       for(const w of t.split(/\s+/)){
